@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -145,7 +146,7 @@ private fun CameraContent(modifier: Modifier, viewModel: CameraViewModel = viewM
                 ) {
                     TitleBlock(MaterialTheme.colorScheme.onSurface)
                     DetectionName(detection, Alignment.CenterHorizontally)
-                    ShutterButton(viewModel::capture)
+                    ShutterButton(viewModel::capture, enabled = detection != null)
                 }
             }
         }
@@ -164,7 +165,7 @@ private fun CameraContent(modifier: Modifier, viewModel: CameraViewModel = viewM
                     DetectionName(detection, Alignment.Start, Modifier.padding(start = 12.dp))
                 }
             },
-            floatingActionButton = { ShutterButton(viewModel::capture) },
+            floatingActionButton = { ShutterButton(viewModel::capture, enabled = detection != null) },
         ) { padding ->
             viewfinder(Modifier.padding(padding).fillMaxSize())
         }
@@ -215,8 +216,15 @@ private fun DetectionName(detection: Detection?, alignment: Alignment.Horizontal
 }
 
 @Composable
-private fun ShutterButton(onClick: () -> Unit) {
-    FloatingActionButton(onClick = onClick) {
+private fun ShutterButton(onClick: () -> Unit, enabled: Boolean) {
+    // FloatingActionButton has no `enabled`: dim it and ignore taps while nothing is detected.
+    val container = MaterialTheme.colorScheme.primaryContainer
+    FloatingActionButton(
+        onClick = { if (enabled) onClick() },
+        containerColor = if (enabled) container else container.copy(alpha = 0.4f),
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (enabled) 1f else 0.4f),
+        elevation = if (enabled) FloatingActionButtonDefaults.elevation() else FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+    ) {
         Icon(painterResource(R.drawable.ic_camera), contentDescription = stringResource(R.string.camera_capture))
     }
 }

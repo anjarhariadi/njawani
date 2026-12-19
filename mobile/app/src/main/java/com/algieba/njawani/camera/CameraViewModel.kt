@@ -91,11 +91,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     @Volatile
     private var capturing = false
 
-    /** Takes a photo, recording the detection shown at this moment. */
+    /** Takes a photo of the detected object, recording the detection shown at this moment. Does nothing when none is shown. */
     fun capture() {
         if (capturing) return
+        val detection = _result.value?.detection ?: return // nothing detected: nothing to photograph
         capturing = true
-        val detection = _result.value?.detection
         // Callback runs off the main thread: decoding and drawing a 5 MP photo is slow.
         imageCapture.takePicture(Dispatchers.Default.asExecutor(), object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
