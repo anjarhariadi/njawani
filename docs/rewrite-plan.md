@@ -1,0 +1,259 @@
+# Njawani rewrite plan
+
+Plan for rewriting the Njawani Android app from scratch in `mobile/`. Written so an agent starting a fresh session can pick up the work without the original conversation. Read this whole file before changing code.
+
+Last updated: 2026-12-19. Status: **Phase 0 done, Phase 1 not started. All owner questions answered (§7).**
+
+---
+
+## 1. Context
+
+### What the app is
+Njawani teaches **aksara Jawa** (Javanese script). The user points the camera at everyday objects, an on-device object detector recognizes the object, and the app shows the object's Javanese name **written in aksara Jawa**. The model detects ordinary objects (90 COCO-style classes); it does **not** read Javanese characters.
+
+The original app (`mobile.old/`) was the owner's undergraduate thesis (paper: https://repository.um.ac.id/272999/). The rewrite exists for maintainability and to fix the old app's bugs. It is not published on the Play Store.
+
+### Hard constraints (do not change without asking the owner)
+1. **Inference stays on LiteRT (formerly TensorFlow Lite) with the SSD MobileNet v2 model** (specifically the *SSD MobileNet V2 FPNLite* variant, see §3). The thesis is a study of TFLite and SSD MobileNet v2. Do not swap in MediaPipe Tasks, ML Kit, YOLO, EfficientDet or any other model or framework, even where it would be simpler. Retraining, re-exporting or quantizing the **same** SSD MobileNet v2 architecture is allowed (see Phase 7).
+2. **Use the LiteRT `Interpreter` API**, the classic TFLite API the thesis is about. The newer `CompiledModel` API is out of scope unless the owner asks.
+3. **Android Studio Otter 2 Feature Drop (2025.2.2)** is the owner's IDE and can't be upgraded (another project depends on it). That caps the build at **AGP 8.13.x and compileSdk 36**. Many late-2026 AndroidX releases need AGP 9.1 and compileSdk 37 and **will not build**. See §4 for how to check a version before bumping it.
+4. **Never modify `mobile.old/`.** It is the graduation code and stays in the repo as-is, read-only. It no longer builds (its `:sdk` module was deleted, and it uses the shut-down `jcenter()`), and that's fine. Copy assets out of it; never edit it.
+5. **Never commit secrets.** The old keystore passwords were leaked publicly and scrubbed from git history on 2026-12-19. Signing config must come from `local.properties` or environment variables, never from tracked files. Do not reuse the old keystore (`njawani_key.jks`).
+
+### Repository layout
+```
+njawani/
+├── README.md            # still describes the old app; update in Phase 6
+├── .gitignore           # ignores .idea/ everywhere
+├── docs/rewrite-plan.md # this file
+├── landing-page/        # placeholder (.gitkeep) for a future website; out of scope here
+├── training/            # copy of the owner's Google Colab notebook that exported the model (see §3)
+├── mobile/              # NEW app (Kotlin + Compose); all rewrite work happens here
+└── mobile.old/          # OLD thesis app (Java + XML + OpenCV); read-only reference
+```
+
+### Environment
+- OS: Fedora Linux. Android Studio's bundled JDK: `/home/alphaleonis/Dev/SDK/android-studio/jbr`.
+- Building from a shell: `export JAVA_HOME=/home/alphaleonis/Dev/SDK/android-studio/jbr` (an older, broken `JAVA_HOME` may still be set in some shells).
+- Build and test: `cd mobile && ./gradlew assembleDebug testDebugUnitTest`
+- Instrumented tests need a connected device or emulator: `./gradlew connectedDebugAndroidTest`
+- Remote: `git@github.com:anjarhariadi/njawani.git` (public), branch `main`. Ask the owner before pushing.
+
+### Current state of `mobile/` (end of Phase 0)
+- Android Studio "Empty Compose Activity" template: one `MainActivity.kt` and the default `ui/theme/`.
+- Package / applicationId: **`com.algieba.njawani`** (deliberately changed from the old `com.anjarmath.njawani`).
+- minSdk 24, targetSdk/compileSdk 36, Java/JVM target 11.
+- Kotlin DSL and version catalog (`mobile/gradle/libs.versions.toml`). Gradle wrapper 8.14.9.
+- Builds and passes unit tests as of commit `d1bef8f`.
+
+---
+
+## 2. The old app (feature spec)
+
+Source: `mobile.old/app/src/main/java/com/anjarmath/njawani/`. The UI language is **Indonesian** (some Javanese). Keep it that way.
+
+| Old screen | Does | Strings |
+|---|---|---|
+| `SplashScreen` | Logo, then goes to home | — |
+| `MainActivity` (home) | Greeting, short description, the 3 newest saved photos in a horizontal list (tap to open), "Selengkapnya" opens the gallery, "Mulai Kamera" opens the camera, "Keluar" quits the app | "Sugeng Rawuh!", "Belajar Aksara Jawa Menyenangkan !", "Ketahui Aksara Jawa dari benda di sekitarmu hanya dengan memakai kamera ponsel", "Belum ada gambar", "Selengkapnya", "Mulai Kamera", "Keluar", "Oleh: Anjar Dwi Hariadi" |
+| `CameraActivity` | Live camera with a detection box drawn on the frame and the aksara name of the detected object below; a shutter button captures the frame | "Arahkan Kamera ke\n Objek di Sekitarmu", "Tidak ada objek" |
+| `PreviewCamera` | Shows the captured photo with the aksara label. "Simpan" saves a screenshot of photo + label to `Pictures/Njawani/`, then opens the gallery. "Hapus" discards it. | "Pratinjau Gambar", "Simpan", "Hapus", "Tersimpan di …", "Gambar tidak tersimpan!" |
+| `Galeri` | Grid of every saved image in `Pictures/Njawani/`; tap to open | "Galeri", "Gambar" |
+| `PreviewGaleri` | Full-screen view of one saved image | — |
+
+Brand colors (from `mobile.old/app/src/main/res/values/colors.xml`): orange `#FBA260`, dark `#1C1D31`, background `#F8F8F8`, semi-dark `#646464`, red `#EE6C74`.
+Fonts: `res/font/nykngayogyan.ttf` (renders aksara Jawa; required), `res/font/outfit.ttf` and `outfit_bold.ttf` (UI font).
+
+### What not to carry over from the old app
+These are old bugs or patterns. The rewrite must not reproduce them:
+- **Wrong input normalization.** The old app fed pixels in `[0, 1]`, but the model's metadata says mean = std = 127.5, so the model expects **`[-1, 1]`**. This lowered accuracy.
+- **Stale label.** When nothing scored above the threshold, the previous label stayed on screen.
+- **Label box placement.** It was centred at `right/2` instead of `(left+right)/2`.
+- Allocating a new ~1.7 MB input buffer and new bitmaps on every frame, and rotating the frame twice per frame.
+- Running inference on the camera callback thread, blocking the preview.
+- `android:hardwareAccelerated="false"`, `largeHeap`, `System.exit()` on an exit button, `onRestart(){ finish(); startActivity(getIntent()) }`, every activity `exported="true"`.
+- `WRITE_EXTERNAL_STORAGE` and direct `File` paths into `Pictures/` (broken on Android 10+). Use MediaStore.
+- Saving a low-resolution preview frame with the box burned in. Use a full-resolution capture.
+- Two parallel label files matched by line number.
+- OpenCV. It isn't needed at all in the rewrite.
+
+---
+
+## 3. Model facts (verified 2026-12-19 by parsing the .tflite file)
+
+File: `mobile.old/app/src/main/assets/ssd_mobilenet_v2_640.tflite`, 6.0 MB, sha256 `4ab3f5321478cf9292e0516c721b2438b1beaa3cee530ae34def1a6f176a5144`.
+
+**Where it came from:** `training/Convert_TF_Object_Detection_API_model_to_TFLite_640.ipynb`, a copy of the owner's Google Colab notebook. It runs in Colab against the owner's Google Drive folder `MyDrive/Tensorflow API/`. **The checkpoint and `pipeline.config` live only in that Drive folder, not in this repo.**
+- Model: **`ssd_mobilenet_v2_fpnlite_640x640_coco17_tpu-8`** from the TF2 Object Detection Model Zoo, **COCO-pretrained and not fine-tuned**. The notebook has no training step; it only evaluates and exports.
+- Export: `export_tflite_graph_tf2.py --max_detections=1`, then `TFLiteConverter.from_saved_model` with `Optimize.DEFAULT` and `supported_types=[tf.float16]`, so **weights are float16-quantized** while input and output stay float32. Then the `tflite_support` metadata writer (mean/std 127.5, label file built from `mscoco_label_map.pbtxt`, ids 1–90, `???` for gaps).
+- Eval in the notebook (`model_main_tf2.py` on the TF checkpoint, **not** on the .tflite; COCO val2017 sampled 1-in-50, about 100 images): **mAP@[.5:.95] = 0.282, AP50 = 0.416**, AP small/medium/large = 0.002/0.136/0.282.
+- The notebook says 640 everywhere, but the exported file's input is 384. The owner remembers changing it in `pipeline.config`, and **that edited config is lost**. It can be rebuilt exactly: the model has **18,414 anchors**, which is the stock FPNLite anchor setup (levels 3–7, 6 anchors per location: (48²+24²+12²+6²+3²)×6) at 384×384, plus 91 score classes (90 + background). So the lost config = the Zoo's stock `pipeline.config` with `image_resizer.fixed_shape_resizer` set to `height: 384, width: 384`. Because the model was never fine-tuned, the Zoo checkpoint is the same weights.
+
+- **The `_640` in the filename is misleading: the real input is `[1, 384, 384, 3]` float32.** In the rewrite, copy it as `ssd_mobilenet_v2_384.tflite` (same bytes), and read the size from `interpreter.getInputTensor(0).shape()` instead of hard-coding it.
+- Exported with TF 2.9.1; minimum runtime 1.15.0. It contains `TFLITE_METADATA` (type `ObjectDetector`) and packs an English label file `tflite_label_map.txt` (90 lines) inside the model, since a .tflite with metadata is also a zip.
+- **Normalization (from the metadata):** mean 127.5, std 127.5, so input = `(pixel - 127.5) / 127.5`, in RGB order.
+- Post-processing is built into the model (`TFLite_Detection_PostProcess`, fast NMS, IoU 0.6, score threshold 0.0, 90 classes).
+- **`max_detections = 1` is built in.** The model returns **at most one object per frame**. Showing several objects needs a re-export (Phase 7). Until then, the app shows one detection.
+- **Output tensor order (model output index → meaning):**
+
+  | Index | Content | Shape after `allocateTensors` |
+  |---|---|---|
+  | 0 | scores | `[1, 1]` |
+  | 1 | boxes `[ymin, xmin, ymax, xmax]`, normalized 0–1 | `[1, 1, 4]` |
+  | 2 | number of detections | `[1]` |
+  | 3 | class ids (float, 0-based) | `[1, 1]` |
+
+  The output shapes are dynamic in the file. Read them from `getOutputTensor(i).shape()` after `allocateTensors()`, and size buffers from that rather than from constants.
+- Class id `n` → line `n` (0-based) of the label list. The 90 entries include 10 `???` placeholders (unused COCO ids). Class 0 = person ("manungsa", ꦩꦤꦸꦁꦱ).
+- The old detection score threshold was **0.38**. Keep it as a named constant.
+- Boxes are relative to the model input, which is the whole frame stretched to 384×384. Map back to the frame by normalized coordinates, then to the on-screen preview, accounting for rotation and the preview's crop (see Phase 3).
+
+---
+
+## 4. Target stack
+
+Every version below was checked on 2026-12-19 to need **AGP ≤ 8.13 and compileSdk ≤ 36**.
+
+| Purpose | Library | Version | Notes |
+|---|---|---|---|
+| Language | Kotlin | 2.5.0 | already set |
+| UI | Compose BOM | 2026.06.01 (Compose 1.11.4) | already set; BOM 2026.08.00+ needs AGP 9.1 |
+| Core | core-ktx | 1.18.0 | already set; 1.19+ needs AGP 9.1 |
+| Lifecycle / ViewModel | lifecycle-runtime-ktx, lifecycle-viewmodel-compose | 2.10.0 | already set (runtime); 2.11+ needs AGP 9.1 |
+| Activity | activity-compose | 1.13.1 | already set |
+| Navigation | navigation-compose | **2.9.8** | 2.10+ needs AGP 9.1. Use type-safe routes (`@Serializable` objects). |
+| Route serialization | kotlinx-serialization-json + plugin `org.jetbrains.kotlin.plugin.serialization` | 1.13.0 / Kotlin version | only needed for type-safe routes |
+| Camera | camera-core, camera-camera2, camera-lifecycle, camera-compose | 1.7.0 | `CameraXViewfinder` from camera-compose for the preview |
+| Inference | `com.google.ai.edge.litert:litert` | 2.5.0 | Google Maven. Contains `org.tensorflow.lite.Interpreter`. |
+| Preprocessing | `com.google.ai.edge.litert:litert-support` | 2.5.0 | `ImageProcessor`, `TensorImage`, `ResizeOp`, `Rot90Op`, `NormalizeOp`, in package **`com.google.ai.edge.litert.support.*`** (the old `org.tensorflow.lite.support.*` package moved) |
+| GPU (optional) | `litert-gpu` 2.5.0, `litert-gpu-api` 1.4.2 | | **Unverified**: `litert-gpu` 2.5.0's Java jar didn't show a `GpuDelegate` class. Check during Phase 2. CPU (XNNPACK, the default) is fine without it. |
+| Images in gallery | `io.coil-kt.coil3:coil-compose` | 3.7.0 | AGP/compileSdk limits not checked yet; check before adding |
+
+**Not used:** OpenCV, MediaPipe, ML Kit, Play Services TFLite, Hilt or any DI, Room, multi-module setup.
+
+**Checking whether a library version works with AGP 8.13** (do this before every version bump): download the AAR from `https://dl.google.com/android/maven2/<group path>/<artifact>/<ver>/<artifact>-<ver>.aar`, then read `META-INF/com/android/build/gradle/aar-metadata.properties`. `minAndroidGradlePluginVersion` must be ≤ 8.13 and `minCompileSdk` ≤ 36. For Kotlin Multiplatform AndroidX artifacts, check the `-android` artifact (for example `navigation-compose-android`). Transitive dependencies matter: lifecycle 2.11 failed only because it pulled in `lifecycle-runtime-compose` 2.11. In the end, `./gradlew assembleDebug` (its `checkDebugAarMetadata` task) is the authority.
+
+---
+
+## 5. Architecture
+
+Single `:app` module, single Activity, Compose navigation. One ViewModel per screen that has state. No other layers.
+
+```
+com.algieba.njawani/
+├── MainActivity.kt          # setContent { NjawaniTheme { NjawaniNavHost() } }
+├── NjawaniNavHost.kt        # routes: Home, Camera, CapturePreview(uri), Gallery, Photo(uri)
+├── detection/
+│   ├── SsdDetector.kt       # LiteRT Interpreter wrapper: load, preprocess, run, parse outputs
+│   ├── Detection.kt         # data class Detection(box: RectF /*normalized*/, label: Label, score: Float)
+│   └── Labels.kt            # loads assets/labels.csv → List<Label(id, latin, aksara)>
+├── camera/
+│   ├── CameraScreen.kt      # viewfinder + overlay + shutter
+│   ├── CameraViewModel.kt   # owns the detector + analysis executor; StateFlow<Detection?>
+│   └── DetectionOverlay.kt  # Canvas: box + aksara label (nykngayogyan font)
+├── capture/
+│   └── CapturePreviewScreen.kt  # Simpan / Hapus; composite image → MediaStore
+├── gallery/
+│   ├── GalleryRepository.kt # MediaStore query/insert for Pictures/Njawani
+│   ├── GalleryScreen.kt
+│   └── PhotoScreen.kt
+├── home/HomeScreen.kt
+└── ui/theme/                # colors (§2), Outfit typography, aksara FontFamily
+```
+
+Assets (`mobile/app/src/main/assets/`):
+- `ssd_mobilenet_v2_384.tflite`, the old model copied unchanged (§3).
+- `labels.csv` with header `id,latin,aksara` and 90 rows, generated from `mobile.old/.../assets/labelmap.txt` + `labelaksara.txt` (row `n` of each file → `id = n`). Keep the `???` rows so ids stay aligned. Watch for commas inside names: quote the field or use a tab separator (`labels.tsv`).
+
+---
+
+## 6. Phases
+
+Each phase ends with a build plus the tests named in it, and one commit (or a few small ones). Commit messages follow the existing style: `chore: …`, `build(mobile): …`, `feat(mobile): …`, `fix(mobile): …`.
+
+### Phase 0: Repository reset ✅ (done 2026-12-19)
+- Old app moved to `mobile.old/`, vendored OpenCV `sdk/` deleted, new template in `mobile/`.
+- History rewritten: `sdk/` removed from every commit, keystore passwords replaced with `System.getenv(...)` in every commit, force-pushed. Repo shrank from 295 MB to 54 MB.
+- Dependencies bumped to the newest versions that work with AGP 8.13. `.idea/` is ignored.
+
+### Phase 1: Assets, labels, theme
+- [ ] Copy the model as `ssd_mobilenet_v2_384.tflite`. Add `androidResources { noCompress += "tflite" }` so the model can be memory-mapped.
+- [ ] Generate `labels.csv`/`.tsv` (§5) with a one-off script. Don't commit the script unless it's reusable.
+- [ ] `Labels.kt` loader, plus a **unit test**: 90 rows, ids 0..89 in order, row 0 = `manungsa`/`ꦩꦤꦸꦁꦱ`, `???` rows present.
+- [ ] Copy the fonts (`nykngayogyan.ttf`, `outfit.ttf`, `outfit_bold.ttf`) to `res/font/`. Set up `NjawaniTheme` with the brand colors and Outfit; expose `AksaraFontFamily`.
+- [ ] App name "Njawani". Copy the old launcher icon (`mobile.old/.../res/mipmap-*`, `drawable/ic_launcher_foreground.xml`, `drawable-v24/ic_launcher_background.xml`).
+- **Done when:** the app builds and shows a themed placeholder screen with some aksara text rendered correctly.
+
+### Phase 2: Detector core (thesis-critical)
+- [ ] `SsdDetector(context, modelAsset = "ssd_mobilenet_v2_384.tflite", labels)`:
+  - Load with `FileUtil.loadMappedFile` and create `Interpreter(model, Interpreter.Options().setNumThreads(4))`.
+  - Read the input size from `getInputTensor(0).shape()[1]`.
+  - `ImageProcessor`: `Rot90Op(-rotationDegrees / 90)` → `ResizeOp(size, size, BILINEAR)` → `NormalizeOp(127.5f, 127.5f)`. Note: ResizeOp stretches without cropping, matching the training/export and the old app.
+  - After `allocateTensors()`, size output buffers from `getOutputTensor(i).shape()` **once**, and reuse them every frame.
+  - `runForMultipleInputsOutputs(arrayOf(input.buffer), mapOf(0 to scores, 1 to boxes, 2 to count, 3 to classes))`.
+  - Return `Detection?` (or a list, so a re-exported model with `max_detections > 1` works without code changes). Drop results below `SCORE_THRESHOLD = 0.38f` and `???` labels.
+  - Measure the time of each `run` and expose it (log it, and optionally show it in debug builds). The thesis can use these numbers.
+  - `close()` releases the interpreter. The ViewModel calls it in `onCleared()`.
+- [ ] Optional GPU: check whether a GPU delegate is available in LiteRT 2.5.0 (`CompatibilityList().isDelegateSupportedOnThisDevice`); if so, add a delegate with CPU fallback. If it isn't simple, skip it and note why in this file.
+- [ ] Keep output parsing (thresholding, label lookup, mapping a normalized box to view coordinates) in plain functions with **no Android dependencies**, and **unit-test** them.
+- [ ] **Instrumented test** on a device: run the detector on a bundled test photo containing a person (put it in `androidTest/assets/`; use an image you have rights to) and assert top label `manungsa` with score > 0.38.
+- **Done when:** both tests pass. It also confirms the normalization fix works on real data.
+
+### Phase 3: Camera screen
+- [ ] Camera permission through `rememberLauncherForActivityResult(RequestPermission())`. Show an explanation with a retry when it's denied. Don't block `onCreate`.
+- [ ] CameraX use cases bound to the lifecycle: `Preview` (shown with `CameraXViewfinder`), `ImageAnalysis` (`STRATEGY_KEEP_ONLY_LATEST`, `OUTPUT_IMAGE_FORMAT_RGBA_8888`), and `ImageCapture`. Use the **same aspect ratio (4:3)** for all three through `ResolutionSelector`, so analysis coordinates line up with the preview.
+- [ ] The analyzer runs on a single background executor: `imageProxy.toBitmap()` → detector (with `imageProxy.imageInfo.rotationDegrees`) → `StateFlow<Detection?>`. Always `imageProxy.close()`. **Emit `null` when nothing passes the threshold** (fixes the stale-label bug).
+- [ ] `DetectionOverlay`: a Canvas over the viewfinder. Map the normalized box through the viewfinder's scale/crop transform. Draw the box, and draw the aksara label centred at `(left+right)/2` above the box with the aksara font.
+- [ ] Bottom bar: the aksara name (and the Latin name smaller), or "Tidak ada objek"; plus the hint "Arahkan Kamera ke Objek di Sekitarmu" and the shutter button.
+- **Done when:** on a real device the preview stays smooth while detection updates. The box sits on the object in portrait and in landscape. The label clears when the object leaves the frame.
+
+### Phase 4: Capture and save
+- [ ] Shutter: `ImageCapture.takePicture` to an in-memory or cache file at full resolution, recording the current `Detection` (label) with it.
+- [ ] `CapturePreviewScreen`: the photo with the detection **box drawn on it** and the aksara label (owner's decision, §7). "Simpan" draws photo + box + label into one bitmap (Android `Canvas` with the aksara `Typeface`; map the normalized box onto the full-resolution photo, not the preview) and inserts it through **MediaStore** into `Pictures/Njawani` (`RELATIVE_PATH` on API 29+). Then show "Tersimpan di Galeri" and go to the gallery. "Hapus" deletes the temp file and goes back.
+- [ ] API 24–28: MediaStore insert into `Pictures` needs `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="28"`. Declare it only up to 28.
+- **Done when:** the saved image appears in the system Photos/Files app under Njawani, on API 29+ and on a ≤28 emulator.
+
+### Phase 5: Home and gallery
+- [ ] `GalleryRepository`: query MediaStore for images in `Pictures/Njawani`, newest first. On API 33+ the app sees its own inserted images without `READ_MEDIA_IMAGES`; check this on a device, and request `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` (maxSdk 32) only if needed.
+- [ ] `HomeScreen`: greeting texts (§2), the 3 newest images in a `LazyRow` (with the "Belum ada gambar" empty state), "Selengkapnya" → gallery, "Mulai Kamera" → camera. **No exit button**: back closes the app.
+- [ ] `GalleryScreen`: `LazyVerticalGrid` with Coil thumbnails. Tap → `PhotoScreen` (full-screen view). The list refreshes on return because it reads from MediaStore, not by restarting activities.
+- [ ] **Delete** (owner's decision, §7): a "Hapus" action on `PhotoScreen` with a confirmation dialog. `contentResolver.delete` works for images the app inserted. After a reinstall the app no longer owns them: on API 30+ use `MediaStore.createDeleteRequest` (system confirmation), and on API 29 catch `RecoverableSecurityException` and launch its intent.
+- [ ] Splash: use the Android 12+ system splash with the app icon. No dedicated splash screen or timer.
+- **Done when:** the full flow works: home → camera → capture → save → gallery → photo → back to home showing the new image.
+
+### Phase 6: Release readiness
+- [ ] Release signing: read the keystore path and passwords from `local.properties` (git-ignored) or environment variables. Generate a **new** keystore, never the old one. A missing config must not break debug builds.
+- [ ] `isMinifyEnabled = true` for release. Add keep rules if LiteRT needs them (check that the release build still detects).
+- [ ] Only the launcher activity is `exported`. No `hardwareAccelerated="false"`, no `largeHeap`.
+- [ ] Update the root `README.md`: new stack, repo layout (`mobile/`, `mobile.old/`, `landing-page/`), build instructions. Keep the paper link and the thesis credit.
+- **Done when:** `./gradlew assembleRelease` produces a signed, minified APK that works on a device.
+
+### Phase 7: Thesis extras (optional; ask the owner first)
+These keep SSD MobileNet V2 FPNLite and are allowed under constraint 1. The pipeline is `training/Convert_TF_Object_Detection_API_model_to_TFLite_640.ipynb`, run in **Google Colab** by the owner (it needs their Drive folder, §3). An agent can edit the notebook in the repo; the owner runs it and drops the new `.tflite` into `mobile/app/src/main/assets/`.
+- **Step 0: rebuild the lost config and reproduce the current model.**
+  1. Download `http://download.tensorflow.org/models/object_detection/tf2/20200711/ssd_mobilenet_v2_fpnlite_640x640_coco17_tpu-8.tar.gz` (the 320 download is commented out in cell 16; the 640 one is the right one).
+  2. In its `pipeline.config`, set `model.ssd.image_resizer.fixed_shape_resizer { height: 384 width: 384 }`. Change nothing else. Commit the edited config to `training/` this time, so it can't be lost again.
+  3. Re-run the export exactly as before (`--max_detections=1`, float16 weights, same metadata) and check it against the current file: input `[1,384,384,3]`, postprocess input `[1,18414,4]`, same custom options (`h_scale 5, w_scale 5, x_scale 10, y_scale 10, nms_iou 0.6, num_classes 90`), and near-identical scores/boxes on a few test images. The sha256 will differ (different converter version); that's expected.
+  4. Only after this matches, make the Phase 7 changes below, one variable at a time, so every thesis comparison is against a reproduced baseline.
+- **Expect environment breakage first.** The notebook pins `protobuf==3.19` and the deprecated `tflite_support`, and was run on TF 2.9.1. Current Colab images likely ship a TF version the Object Detection API no longer installs cleanly against. Pin an older TF in the notebook, or install the metadata writer from its LiteRT successor, and record what worked here.
+- Re-export with `--max_detections=10` (cell 25) to show several objects. The app's list-based detector handles it without code changes.
+- Full-integer **int8** post-training quantization (`representative_dataset` from COCO val images, `inference_input_type=tf.uint8` or float). Compare against the current **float16-weight** model on size, latency and mAP. Remember that int8 input changes `NormalizeOp` and quantization parameters in the app.
+- Evaluate the **.tflite** itself on COCO, not only the TF checkpoint. The notebook's 0.282 mAP is for the checkpoint, on about 100 images.
+- Compare input sizes, 320 vs 384, for speed against accuracy.
+- Benchmark with LiteRT's `benchmark_model` tool on the device (CPU and XNNPACK threads, GPU) alongside the in-app latency numbers from Phase 2.
+
+---
+
+## 7. Owner decisions (answered 2026-12-19)
+1. Saved image: **draw the detection box on the photo**, plus the aksara label (Phase 4).
+2. Gallery: **users can delete saved images** (Phase 5).
+3. Home screen credit **stays** "Oleh: Anjar Dwi Hariadi".
+4. Training/export pipeline: **available** as `training/Convert_TF_Object_Detection_API_model_to_TFLite_640.ipynb`, a Colab notebook backed by the owner's Google Drive (§3, Phase 7). The 384 input size was set in `pipeline.config`, which is lost; how to rebuild it is in §3 and Phase 7 step 0.
+
+## 8. Rules for agents working on this
+- Read §1 constraints first. When a constraint blocks a simpler path, ask; don't work around it.
+- Check every new library version against §4 before adding it.
+- Keep it small: no DI framework, no extra layers or modules, no "for later" abstractions.
+- Unit-test the pure logic (labels, output parsing, coordinate mapping). Use one instrumented test for the real model.
+- Update this file when a phase finishes (tick its boxes, update "Status" at the top) and when you learn a fact that corrects it.
+- Don't push, force-push or rewrite history without the owner's explicit OK.
