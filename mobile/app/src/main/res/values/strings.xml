@@ -11,4 +11,17 @@
     <string name="preview_discard">Hapus</string>
     <string name="preview_saved">Tersimpan di Galeri</string>
     <string name="preview_save_failed">Gambar tidak tersimpan!</string>
+    <string name="cancel">Batal</string>
+    <string name="home_greeting">Sugeng Rawuh!</string>
+    <string name="home_title">Belajar Aksara Jawa Menyenangkan !</string>
+    <string name="home_description">Ketahui Aksara Jawa dari benda di sekitarmu hanya dengan memakai kamera ponsel</string>
+    <string name="home_more">Selengkapnya</string>
+    <string name="home_start_camera">Mulai Kamera</string>
+    <string name="home_credit">Oleh: Anjar Dwi Hariadi</string>
+    <string name="gallery_title">Galeri</string>
+    <string name="no_images">Belum ada gambar</string>
+    <string name="photo_delete_confirm">Hapus gambar ini?</string>
+    <string name="photo_delete_failed">Gambar gagal dihapus!</string>
+    <string name="gallery_count">%d gambar</string>
+    <string name="back">Kembali</string>
 </resources>

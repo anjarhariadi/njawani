@@ -9,6 +9,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.Image
+import com.algieba.njawani.ui.theme.Dark
+import com.algieba.njawani.ui.GradientButton
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -36,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.algieba.njawani.R
+import com.algieba.njawani.ui.WhiteStatusBarIcons
 import kotlinx.coroutines.launch
 
 private const val TAG = "CapturePreview"
@@ -78,30 +86,38 @@ fun CapturePreviewScreen(
 
     BackHandler(onBack = onDiscard)
 
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()) {
+    WhiteStatusBarIcons()
+    Column(modifier.fillMaxSize().background(Dark).systemBarsPadding()) {
         Text(
             stringResource(R.string.preview_title),
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(16.dp),
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
         )
         Image(
             photo.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)),
         )
         Row(
-            Modifier.fillMaxWidth().padding(16.dp),
+            Modifier.fillMaxWidth().padding(20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedButton(onClick = onDiscard, enabled = !saving, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.preview_discard))
-            }
-            Button(
-                onClick = { if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() },
+            OutlinedButton(
+                onClick = onDiscard,
                 enabled = !saving,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                modifier = Modifier.weight(1f).height(56.dp),
+            ) { Text(stringResource(R.string.preview_discard), fontWeight = FontWeight.Bold) }
+            GradientButton(
+                stringResource(R.string.preview_save),
+                onClick = { if (!saving) { if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() } },
                 modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.preview_save)) }
+            )
         }
     }
 }

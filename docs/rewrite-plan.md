@@ -2,7 +2,7 @@
 
 Plan for rewriting the Njawani Android app from scratch in `mobile/`. Written so an agent starting a fresh session can pick up the work without the original conversation. Read this whole file before changing code.
 
-Last updated: 2026-12-19. Status: **Phases 0–3 done, Phase 4 implemented but not yet verified on a device. All owner questions answered (§7).**
+Last updated: 2026-12-19. Status: **Phases 0–3 done, Phases 4 and 5 implemented but not yet verified on a device. All owner questions answered (§7).**
 
 ---
 
@@ -250,7 +250,13 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
 - [ ] API 24–28: MediaStore insert into `Pictures` needs `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="28"`. Declare it only up to 28.
 - **Done when:** the saved image appears in the system Photos/Files app under Njawani, on API 29+ and on a ≤28 emulator.
 
-### Phase 5: Home and gallery
+### Phase 5: Home and gallery (code done 2026-12-19; device check pending)
+- Notes: `NjawaniNavHost.kt` (type-safe routes Home, Camera, Gallery, Photo(uri)); `CameraViewModel` is now scoped to the Camera destination and the capture preview is shown inside it. After Simpan the app goes to the gallery with Home underneath. `gallery/GalleryRepository.kt` (MediaStore query by `RELATIVE_PATH`, `deleteImage` with the API 29/30+ confirmation paths), `rememberGalleryImages()` reloads on every resume, `GalleryScreen`, `PhotoScreen` (confirmed delete), `home/HomeScreen`.
+- **Coil is 3.5.0, not 3.7.0**: 3.6.x and 3.7.0 need compileSdk 37 (checked from the AARs); 3.5.0 needs 36. Added navigation-compose 2.9.8 (min AGP 8.6.0, compileSdk 35), kotlinx-serialization-json 1.13.0 and the serialization plugin.
+- `READ_MEDIA_IMAGES` is not requested: the app only reads its own images. `READ_EXTERNAL_STORAGE` is declared up to API 28 only. Consequence to check on a device: after a reinstall on API 29–32 the old images won't show in the gallery.
+- Splash: nothing added. Android 12+ shows the launcher icon by default; Android 11 and older show the plain themed window (no `core-splashscreen`).
+- UI redesign (2026-12-19): orange→red `BrandGradient`, wave `WaveHeader` with a faint hanacaraka watermark (`ui/Components.kt`), overlapping white card + `GradientButton` on Home, rounded shadowed tiles in Gallery, dark (`Dark`) Photo and capture-preview screens with white status-bar icons. Needs `material-icons-core` (explicit dependency; not transitive any more). Checked by screenshot on the SM-A566B: home, gallery, photo, capture preview; capture → preview works.
+- Not yet verified: save → gallery on API ≤ 28, and the delete confirmation paths (reinstall case).
 - [ ] `GalleryRepository`: query MediaStore for images in `Pictures/Njawani`, newest first. On API 33+ the app sees its own inserted images without `READ_MEDIA_IMAGES`; check this on a device, and request `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` (maxSdk 32) only if needed.
 - [ ] `HomeScreen`: greeting texts (§2), the 3 newest images in a `LazyRow` (with the "Belum ada gambar" empty state), "Selengkapnya" → gallery, "Mulai Kamera" → camera. **No exit button**: back closes the app.
 - [ ] `GalleryScreen`: `LazyVerticalGrid` with Coil thumbnails. Tap → `PhotoScreen` (full-screen view). The list refreshes on return because it reads from MediaStore, not by restarting activities.
