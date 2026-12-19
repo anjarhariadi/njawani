@@ -2,33 +2,37 @@ package com.algieba.njawani.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import com.algieba.njawani.R
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+val OutfitFontFamily = FontFamily(
+    Font(R.font.outfit, FontWeight.Normal),
+    Font(R.font.outfit_bold, FontWeight.Bold),
 )
+
+/** Renders aksara Jawa. Use it for every Javanese-script string. */
+val AksaraFontFamily = FontFamily(Font(R.font.nykngayogyan))
+
+private fun TextStyle.outfit() = copy(fontFamily = OutfitFontFamily)
+
+val Typography = Typography().run {
+    copy(
+        displayLarge = displayLarge.outfit(),
+        displayMedium = displayMedium.outfit(),
+        displaySmall = displaySmall.outfit(),
+        headlineLarge = headlineLarge.outfit(),
+        headlineMedium = headlineMedium.outfit(),
+        headlineSmall = headlineSmall.outfit(),
+        titleLarge = titleLarge.outfit(),
+        titleMedium = titleMedium.outfit(),
+        titleSmall = titleSmall.outfit(),
+        bodyLarge = bodyLarge.outfit(),
+        bodyMedium = bodyMedium.outfit(),
+        bodySmall = bodySmall.outfit(),
+        labelLarge = labelLarge.outfit(),
+        labelMedium = labelMedium.outfit(),
+        labelSmall = labelSmall.outfit(),
+    )
+}

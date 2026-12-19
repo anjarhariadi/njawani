@@ -2,7 +2,7 @@
 
 Plan for rewriting the Njawani Android app from scratch in `mobile/`. Written so an agent starting a fresh session can pick up the work without the original conversation. Read this whole file before changing code.
 
-Last updated: 2026-12-19. Status: **Phase 0 done, Phase 1 not started. All owner questions answered (§7).**
+Last updated: 2026-12-19. Status: **Phases 0–1 done, Phase 2 not started. All owner questions answered (§7).**
 
 ---
 
@@ -176,13 +176,14 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
 - History rewritten: `sdk/` removed from every commit, keystore passwords replaced with `System.getenv(...)` in every commit, force-pushed. Repo shrank from 295 MB to 54 MB.
 - Dependencies bumped to the newest versions that work with AGP 8.13. `.idea/` is ignored.
 
-### Phase 1: Assets, labels, theme
-- [ ] Copy the model as `ssd_mobilenet_v2_384.tflite`. Add `androidResources { noCompress += "tflite" }` so the model can be memory-mapped.
-- [ ] Generate `labels.csv`/`.tsv` (§5) with a one-off script. Don't commit the script unless it's reusable.
-- [ ] `Labels.kt` loader, plus a **unit test**: 90 rows, ids 0..89 in order, row 0 = `manungsa`/`ꦩꦤꦸꦁꦱ`, `???` rows present.
-- [ ] Copy the fonts (`nykngayogyan.ttf`, `outfit.ttf`, `outfit_bold.ttf`) to `res/font/`. Set up `NjawaniTheme` with the brand colors and Outfit; expose `AksaraFontFamily`.
-- [ ] App name "Njawani". Copy the old launcher icon (`mobile.old/.../res/mipmap-*`, `drawable/ic_launcher_foreground.xml`, `drawable-v24/ic_launcher_background.xml`).
+### Phase 1: Assets, labels, theme ✅ (done 2026-12-19; on-device aksara rendering not yet checked)
+- [x] Copy the model as `ssd_mobilenet_v2_384.tflite`. Add `androidResources { noCompress += "tflite" }` so the model can be memory-mapped.
+- [x] Generate `labels.csv`/`.tsv` (§5) with a one-off script. Don't commit the script unless it's reusable.
+- [x] `Labels.kt` loader, plus a **unit test**: 90 rows, ids 0..89 in order, row 0 = `manungsa`/`ꦩꦤꦸꦁꦱ`, `???` rows present.
+- [x] Copy the fonts (`nykngayogyan.ttf`, `outfit.ttf`, `outfit_bold.ttf`) to `res/font/`. Set up `NjawaniTheme` with the brand colors and Outfit; expose `AksaraFontFamily`.
+- [x] App name "Njawani". Copy the old launcher icon (`mobile.old/.../res/mipmap-*`, `drawable/ic_launcher_foreground.xml`, `drawable-v24/ic_launcher_background.xml`).
 - **Done when:** the app builds and shows a themed placeholder screen with some aksara text rendered correctly.
+- Notes: `labels.csv` is plain CSV (no field contains a comma). The theme is light-only with dynamic color off (the old app had no dark design). The old `mipmap-*/ic_launcher_foreground.png` files were not copied: nothing references them.
 
 ### Phase 2: Detector core (thesis-critical)
 - [ ] `SsdDetector(context, modelAsset = "ssd_mobilenet_v2_384.tflite", labels)`:

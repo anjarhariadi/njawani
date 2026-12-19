@@ -36,6 +36,9 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        noCompress += "tflite" // so the model can be memory-mapped
+    }
 }
 
 kotlin {
