@@ -1,24 +1,17 @@
 package com.algieba.njawani.ui
 
 import androidx.activity.compose.LocalActivity
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import coil3.compose.AsyncImage
 import com.algieba.njawani.R
-import com.algieba.njawani.detection.Label
-import com.algieba.njawani.detection.loadLabels
-import com.algieba.njawani.gallery.loadLatinName
+import com.algieba.njawani.gallery.GalleryImage
 import com.algieba.njawani.ui.theme.HeroBottom
 import com.algieba.njawani.ui.theme.HeroTop
 import androidx.compose.foundation.background
@@ -168,18 +161,9 @@ fun PageHeader(aksara: String, subtitle: String, modifier: Modifier = Modifier, 
     }
 }
 
+/** Clean photo on top; aksara and Latin name below when the image kept its label. */
 @Composable
-fun rememberLabels(): List<Label> {
-    val context = LocalContext.current
-    return remember { loadLabels(context) }
-}
-
-/** Clean photo on top; name, aksara and transliteration below (when the image kept its label). */
-@Composable
-fun PhotoCard(uri: Uri, labels: List<Label>, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val latin by produceState<String?>(null, uri) { value = loadLatinName(context, uri) }
-    val label = latin?.let { name -> labels.firstOrNull { it.latin == name } }
+fun PhotoCard(image: GalleryImage, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
@@ -188,16 +172,23 @@ fun PhotoCard(uri: Uri, labels: List<Label>, modifier: Modifier = Modifier, onCl
     ) {
         Column {
             AsyncImage(
-                model = uri,
-                contentDescription = label?.latin,
+                model = image.uri,
+                contentDescription = image.latin,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(150.dp),
             )
-            Column(Modifier.padding(14.dp).height(84.dp)) {
-                if (label != null) {
-                    Text(label.latin.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(label.aksara, fontFamily = AksaraFontFamily, fontSize = 22.sp, maxLines = 1)
-                    Text(label.latin, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (image.aksara != null || image.latin != null) {
+                Column(Modifier.padding(14.dp)) {
+                    // No line limit: a long aksara name wraps instead of being cut off.
+                    image.aksara?.let { Text(it, fontFamily = AksaraFontFamily, fontSize = 24.sp) }
+                    image.latin?.let {
+                        Text(
+                            it.replaceFirstChar { c -> c.uppercase() },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

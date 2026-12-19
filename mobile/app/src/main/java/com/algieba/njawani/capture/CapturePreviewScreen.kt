@@ -65,7 +65,7 @@ fun CapturePreviewScreen(
         saving = true
         scope.launch {
             try {
-                saveToGallery(context, capture.photo, capture.label?.latin)
+                saveToGallery(context, capture.photo, capture.label)
                 Toast.makeText(context, R.string.preview_saved, Toast.LENGTH_SHORT).show()
                 onSaved()
             } catch (e: Exception) {

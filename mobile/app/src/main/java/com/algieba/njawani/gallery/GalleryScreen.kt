@@ -24,12 +24,10 @@ import com.algieba.njawani.R
 import com.algieba.njawani.home.EmptyImages
 import com.algieba.njawani.ui.PageHeader
 import com.algieba.njawani.ui.PhotoCard
-import com.algieba.njawani.ui.rememberLabels
 
 @Composable
 fun GalleryScreen(onOpen: (Uri) -> Unit, modifier: Modifier = Modifier) {
     val images by rememberGalleryImages()
-    val labels = rememberLabels()
     val grid = rememberLazyGridState()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         PageHeader(
@@ -53,7 +51,7 @@ fun GalleryScreen(onOpen: (Uri) -> Unit, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(images, key = { it.toString() }) { uri -> PhotoCard(uri, labels) { onOpen(uri) } }
+                items(images, key = { it.uri.toString() }) { image -> PhotoCard(image) { onOpen(image.uri) } }
             }
         }
     }

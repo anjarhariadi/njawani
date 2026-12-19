@@ -1,6 +1,5 @@
 package com.algieba.njawani.gallery
 
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -13,10 +12,10 @@ import kotlinx.coroutines.launch
 
 /** The saved images, reloaded every time the screen resumes (so it is fresh after save or delete). */
 @Composable
-fun rememberGalleryImages(): State<List<Uri>> {
+fun rememberGalleryImages(): State<List<GalleryImage>> {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val images = remember { mutableStateOf(emptyList<Uri>()) }
+    val images = remember { mutableStateOf(emptyList<GalleryImage>()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch { images.value = loadGalleryImages(context) }
     }

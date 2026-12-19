@@ -10,8 +10,8 @@ import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Images the app saved in Pictures/Njawani, newest first. */
-suspend fun loadGalleryImages(context: Context): List<Uri> = withContext(Dispatchers.IO) {
+/** Images the app saved in Pictures/Njawani, newest first, with the label each one kept (see LabelStore). */
+suspend fun loadGalleryImages(context: Context): List<GalleryImage> = withContext(Dispatchers.IO) {
     val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
     // RELATIVE_PATH only exists from API 29; before that match the file path.
     @Suppress("DEPRECATION")
@@ -28,20 +28,16 @@ suspend fun loadGalleryImages(context: Context): List<Uri> = withContext(Dispatc
             arrayOf(pattern),
             "${MediaStore.Images.Media.DATE_ADDED} DESC, ${MediaStore.Images.Media._ID} DESC",
         )?.use { cursor ->
-            buildList { while (cursor.moveToNext()) add(ContentUris.withAppendedId(collection, cursor.getLong(0))) }
+            buildList {
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(0)
+                    val (latin, aksara) = parseDescription(savedLabel(context, id))
+                    add(GalleryImage(ContentUris.withAppendedId(collection, id), latin, aksara))
+                }
+            }
         } ?: emptyList()
     } catch (e: SecurityException) {
         emptyList() // API ≤ 28 without the storage permission: nothing readable yet
-    }
-}
-
-/** The detected object's Latin name saved with [uri] by `saveToGallery`, or null (older images). */
-suspend fun loadLatinName(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
-    try {
-        context.contentResolver.query(uri, arrayOf(MediaStore.Images.Media.DESCRIPTION), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-    } catch (e: SecurityException) {
-        null
     }
 }
 
@@ -54,6 +50,7 @@ fun deleteImage(context: Context, uri: Uri): IntentSender? {
     val resolver = context.contentResolver
     return try {
         resolver.delete(uri, null, null)
+        removeLabel(context, uri)
         null
     } catch (e: SecurityException) {
         when {

@@ -50,12 +50,10 @@ import coil3.compose.AsyncImage
 import com.algieba.njawani.R
 import com.algieba.njawani.detection.Label
 import com.algieba.njawani.detection.loadLabels
-import com.algieba.njawani.gallery.loadLatinName
 import com.algieba.njawani.gallery.rememberGalleryImages
 import com.algieba.njawani.ui.HANACARAKA
 import com.algieba.njawani.ui.PageHeader
 import com.algieba.njawani.ui.PhotoCard
-import com.algieba.njawani.ui.rememberLabels
 import com.algieba.njawani.ui.theme.HeroBottom
 import com.algieba.njawani.ui.theme.HeroTop
 import com.algieba.njawani.ui.theme.AksaraFontFamily
@@ -144,12 +142,11 @@ fun HomeScreen(
         if (images.isEmpty()) {
             EmptyImages(Modifier.padding(horizontal = 20.dp).fillMaxWidth())
         } else {
-            val labels = rememberLabels()
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(images.take(3), key = { it.toString() }) { uri -> PhotoCard(uri, labels, Modifier.width(170.dp)) { onOpen(uri) } }
+                items(images.take(3), key = { it.uri.toString() }) { image -> PhotoCard(image, Modifier.width(170.dp)) { onOpen(image.uri) } }
             }
         }
         Spacer(Modifier.height(16.dp))
