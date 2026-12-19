@@ -10,13 +10,37 @@ Javanese script is a traditional script in Indonesia that is used to write on va
 ### Paper
 [Repositori Universitas Negeri Malang](https://repository.um.ac.id/272999/)
 
+### Repository layout
+| Folder | Content |
+| ------ | ------ |
+| `mobile/` | The app: Kotlin, Jetpack Compose, CameraX, LiteRT (SSD MobileNet V2 FPNLite) |
+| `mobile.old/` | The original thesis app (Java, XML, OpenCV). Read-only reference; it no longer builds |
+| `training/` | Colab notebook that exported the model |
+| `landing-page/` | Placeholder for a future website |
+| `docs/` | Rewrite plan |
+
 ### Development Tools
 | Purpose | tool(s) |
 | ------ | ------ |
 |Train deep learning model|![](https://img.shields.io/badge/TensorFlow-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)![](https://img.shields.io/badge/Python-14354C?style=for-the-badge&logo=python&logoColor=white)|
 |Design app|![](https://img.shields.io/badge/Figma-F24E1E?style=for-the-badge&logo=figma&logoColor=white)|
-|Build app|![](https://img.shields.io/badge/Android_Studio-3DDC84?style=for-the-badge&logo=android-studio&logoColor=white)![](	https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=java&logoColor=white)|
-|Integrate model|![OpenCV](https://img.shields.io/badge/opencv-%23white.svg?style=for-the-badge&logo=opencv&logoColor=white)|
+|Build app|![](https://img.shields.io/badge/Android_Studio-3DDC84?style=for-the-badge&logo=android-studio&logoColor=white)![](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)|
+|Integrate model|LiteRT (TensorFlow Lite) `Interpreter`|
+
+### Build
+Needs Android Studio's JDK (AGP 8.13, compileSdk 36).
+```sh
+cd mobile
+./gradlew assembleDebug testDebugUnitTest
+./gradlew connectedDebugAndroidTest   # needs a device or emulator
+```
+Release builds are signed only when these are set in `mobile/local.properties` or as environment variables (otherwise the APK is left unsigned):
+`NJAWANI_STORE_FILE`, `NJAWANI_STORE_PASSWORD`, `NJAWANI_KEY_ALIAS`, `NJAWANI_KEY_PASSWORD`.
+Never commit the keystore.
+```sh
+./gradlew assembleRelease
+```
+
 ### Download App
 [👉Get this App from here👈](https://anjarmath.github.io/njawani-app/)
 

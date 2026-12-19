@@ -265,7 +265,8 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
 - [ ] Splash: use the Android 12+ system splash with the app icon. No dedicated splash screen or timer.
 - **Done when:** the full flow works: home → camera → capture → save → gallery → photo → back to home showing the new image.
 
-### Phase 6: Release readiness
+### Phase 6: Release readiness (code done 2026-12-19; signed build not tried on a device)
+- Notes: signing reads `NJAWANI_STORE_FILE/_PASSWORD/_KEY_ALIAS/_KEY_PASSWORD` from `mobile/local.properties` or the environment; with none set, `assembleRelease` gives `app-release-unsigned.apk` and debug is unaffected. `.gitignore` now ignores `*.jks`/`*.keystore`. Release has `isMinifyEnabled` + `isShrinkResources`; LiteRT itself ships consumer rules. **R8 breaks litert-support's `ColorSpaceType` enum** (`RGB.getNormalizedShape()` throws `UnsupportedOperationException`), so the first minified build showed no detections; `proguard-rules.pro` now keeps `...support.image.ColorSpaceType**` (keeping all of `litert.support.**` fails R8 on missing GPU classes). Checked on the SM-A566B with a throwaway-signed copy: inference runs at ~110 ms. R8 also prints a "kotlin metadata" warning (Kotlin 2.5 newer than R8 in AGP 8.13); the build still succeeds. The manifest already had only the launcher activity exported and no `hardwareAccelerated`/`largeHeap`. **Not done:** a real keystore (owner must generate one), and the owner's real signed APK was not retested after the fix.
 - [ ] Release signing: read the keystore path and passwords from `local.properties` (git-ignored) or environment variables. Generate a **new** keystore, never the old one. A missing config must not break debug builds.
 - [ ] `isMinifyEnabled = true` for release. Add keep rules if LiteRT needs them (check that the release build still detects).
 - [ ] Only the launcher activity is `exported`. No `hardwareAccelerated="false"`, no `largeHeap`.

@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# R8 breaks litert-support's ColorSpaceType enum (RGB.getNormalizedShape() throws), so no detection in release.
+-keep class com.google.ai.edge.litert.support.image.ColorSpaceType** { *; }
