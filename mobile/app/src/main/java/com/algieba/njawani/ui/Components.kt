@@ -36,7 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -53,9 +56,13 @@ import androidx.compose.ui.unit.sp
 import com.algieba.njawani.ui.theme.AksaraFontFamily
 import com.algieba.njawani.ui.theme.Orange
 import com.algieba.njawani.ui.theme.Red
+import kotlin.math.hypot
 
-/** The old app's orange-to-red gradient. */
-val BrandGradient = Brush.linearGradient(listOf(Orange, Red))
+/** Orange-to-red circular gradient: Orange at the top right corner, Red at the far corner. Scales with the shape it fills. */
+val BrandGradient = object : ShaderBrush() {
+    override fun createShader(size: Size): Shader =
+        RadialGradientShader(Offset(size.width, 0f), hypot(size.width, size.height), listOf(Orange, Red))
+}
 
 /** "Hanacaraka", the first five aksara Jawa letters; used as decoration. */
 const val HANACARAKA = "ꦲꦤꦕꦫꦏ"

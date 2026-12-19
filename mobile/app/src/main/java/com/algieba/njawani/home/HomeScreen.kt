@@ -36,8 +36,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,16 +49,13 @@ import com.algieba.njawani.R
 import com.algieba.njawani.detection.Label
 import com.algieba.njawani.detection.loadLabels
 import com.algieba.njawani.gallery.rememberGalleryImages
+import com.algieba.njawani.ui.BrandGradient
 import com.algieba.njawani.ui.HANACARAKA
 import com.algieba.njawani.ui.PageHeader
 import com.algieba.njawani.ui.PhotoCard
 import com.algieba.njawani.ui.theme.HeroBottom
-import com.algieba.njawani.ui.theme.HeroTop
 import com.algieba.njawani.ui.theme.AksaraFontFamily
 import com.algieba.njawani.ui.theme.Orange
-
-// Hero card gradient, deeper than the brand Orange so white text keeps its contrast.
-private val HeroGradient = Brush.linearGradient(listOf(HeroTop, HeroBottom), start = Offset(900f, 0f), end = Offset(0f, 1100f))
 
 @Composable
 fun HomeScreen(
@@ -81,7 +76,7 @@ fun HomeScreen(
                 .padding(horizontal = 20.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(HeroGradient)
+                .background(BrandGradient)
                 .padding(24.dp),
         ) {
             Row(
