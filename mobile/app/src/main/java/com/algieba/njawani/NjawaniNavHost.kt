@@ -1,5 +1,6 @@
 package com.algieba.njawani
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.runtime.Composable
@@ -38,6 +41,23 @@ import kotlinx.serialization.Serializable
 @Serializable object Gallery
 @Serializable object Profile
 @Serializable data class Photo(val uri: String)
+
+private val Start = AnimatedContentTransitionScope.SlideDirection.Start
+private val End = AnimatedContentTransitionScope.SlideDirection.End
+
+// Bottom bar order, left to right.
+private val tabRoutes = listOf(Home::class, Gallery::class, Profile::class)
+
+private fun NavDestination.tabIndex() = tabRoutes.indexOfFirst { hasRoute(it) }
+
+/** Between two tabs: toward the right tab slides left, toward the left tab slides right. Otherwise [default]. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideDirection(
+    default: AnimatedContentTransitionScope.SlideDirection,
+): AnimatedContentTransitionScope.SlideDirection {
+    val from = initialState.destination.tabIndex()
+    val to = targetState.destination.tabIndex()
+    return if (from < 0 || to < 0) default else if (to > from) Start else End
+}
 
 @Composable
 fun NjawaniNavHost() {
@@ -75,7 +95,16 @@ fun NjawaniNavHost() {
             }
         }
     }) { padding ->
-    NavHost(nav, startDestination = Home, modifier = Modifier.padding(padding)) {
+    NavHost(
+        nav,
+        startDestination = Home,
+        modifier = Modifier.padding(padding),
+        // Slide instead of the default fade: forward moves left, back moves right; between tabs it follows the tab order.
+        enterTransition = { slideIntoContainer(slideDirection(Start)) },
+        exitTransition = { slideOutOfContainer(slideDirection(Start)) },
+        popEnterTransition = { slideIntoContainer(slideDirection(End)) },
+        popExitTransition = { slideOutOfContainer(slideDirection(End)) },
+    ) {
         composable<Home> {
             HomeScreen(
                 onCamera = { nav.navigate(Camera) },
