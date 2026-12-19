@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Njawani</string>
+    <string name="camera_hint">Arahkan kamera ke objek di sekitarmu</string>
+    <string name="camera_hint_aksara">ꦄꦫꦃꦏꦤ꧀ꦏꦩꦺꦫ</string>
+    <string name="camera_capture">Ambil gambar</string>
+    <string name="camera_no_object">Tidak ada objek</string>
+    <string name="camera_permission_rationale">Njawani butuh akses kamera untuk mengenali benda di sekitarmu dan menampilkan nama aksara Jawanya.</string>
+    <string name="camera_permission_allow">Izinkan Kamera</string>
 </resources>

@@ -2,7 +2,7 @@
 
 Plan for rewriting the Njawani Android app from scratch in `mobile/`. Written so an agent starting a fresh session can pick up the work without the original conversation. Read this whole file before changing code.
 
-Last updated: 2026-12-19. Status: **Phases 0–2 done, Phase 3 not started. All owner questions answered (§7).**
+Last updated: 2026-12-19. Status: **Phases 0–3 done, Phase 4 not started. All owner questions answered (§7).**
 
 ---
 
@@ -176,7 +176,7 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
 - History rewritten: `sdk/` removed from every commit, keystore passwords replaced with `System.getenv(...)` in every commit, force-pushed. Repo shrank from 295 MB to 54 MB.
 - Dependencies bumped to the newest versions that work with AGP 8.13. `.idea/` is ignored.
 
-### Phase 1: Assets, labels, theme ✅ (done 2026-12-19; on-device aksara rendering not yet checked)
+### Phase 1: Assets, labels, theme ✅ (done 2026-12-19; aksara rendering confirmed on device in Phase 3)
 - [x] Copy the model as `ssd_mobilenet_v2_384.tflite`. Add `androidResources { noCompress += "tflite" }` so the model can be memory-mapped.
 - [x] Generate `labels.csv`/`.tsv` (§5) with a one-off script. Don't commit the script unless it's reusable.
 - [x] `Labels.kt` loader, plus a **unit test**: 90 rows, ids 0..89 in order, row 0 = `manungsa`/`ꦩꦤꦸꦁꦱ`, `???` rows present.
@@ -187,7 +187,7 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
 
 ### Phase 2: Detector core (thesis-critical) ✅ (done 2026-12-19)
 - [x] `SsdDetector(context, modelAsset = "ssd_mobilenet_v2_384.tflite", labels)`:
-  - Load with `FileUtil.loadMappedFile` and create `Interpreter(model, Interpreter.Options().setNumThreads(4))`.
+  - Load with `FileUtil.loadMappedFile` and create `Interpreter(model, Interpreter.Options().setNumThreads(4))`. (Changed to 2 threads in Phase 3; see the benchmark there.)
   - Read the input size from `getInputTensor(0).shape()[1]`.
   - `ImageProcessor`: `Rot90Op(-rotationDegrees / 90)` → `ResizeOp(size, size, BILINEAR)` → `NormalizeOp(127.5f, 127.5f)`. Note: ResizeOp stretches without cropping, matching the training/export and the old app.
   - After `allocateTensors()`, size output buffers from `getOutputTensor(i).shape()` **once**, and reuse them every frame.
@@ -210,13 +210,36 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
   - No emulator system image is installed on the dev machine; instrumented tests run on the phone.
 
 
-### Phase 3: Camera screen
-- [ ] Camera permission through `rememberLauncherForActivityResult(RequestPermission())`. Show an explanation with a retry when it's denied. Don't block `onCreate`.
-- [ ] CameraX use cases bound to the lifecycle: `Preview` (shown with `CameraXViewfinder`), `ImageAnalysis` (`STRATEGY_KEEP_ONLY_LATEST`, `OUTPUT_IMAGE_FORMAT_RGBA_8888`), and `ImageCapture`. Use the **same aspect ratio (4:3)** for all three through `ResolutionSelector`, so analysis coordinates line up with the preview.
-- [ ] The analyzer runs on a single background executor: `imageProxy.toBitmap()` → detector (with `imageProxy.imageInfo.rotationDegrees`) → `StateFlow<Detection?>`. Always `imageProxy.close()`. **Emit `null` when nothing passes the threshold** (fixes the stale-label bug).
-- [ ] `DetectionOverlay`: a Canvas over the viewfinder. Map the normalized box through the viewfinder's scale/crop transform. Draw the box, and draw the aksara label centred at `(left+right)/2` above the box with the aksara font.
-- [ ] Bottom bar: the aksara name (and the Latin name smaller), or "Tidak ada objek"; plus the hint "Arahkan Kamera ke Objek di Sekitarmu" and the shutter button.
+### Phase 3: Camera screen ✅ (done 2026-12-19)
+- [x] Camera permission through `rememberLauncherForActivityResult(RequestPermission())`. Show an explanation with a retry when it's denied. Don't block `onCreate`.
+- [x] CameraX use cases bound to the lifecycle: `Preview` (shown with `CameraXViewfinder`), `ImageAnalysis` (`STRATEGY_KEEP_ONLY_LATEST`, `OUTPUT_IMAGE_FORMAT_RGBA_8888`), and `ImageCapture`. Use the **same aspect ratio (4:3)** for all three through `ResolutionSelector`, so analysis coordinates line up with the preview.
+- [x] The analyzer runs on a single background executor: `imageProxy.toBitmap()` → detector (with `imageProxy.imageInfo.rotationDegrees`) → `StateFlow<Detection?>`. Always `imageProxy.close()`. **Emit `null` when nothing passes the threshold** (fixes the stale-label bug).
+- [x] `DetectionOverlay`: a Canvas over the viewfinder. Map the normalized box through the viewfinder's scale/crop transform. Draw the box, and draw the aksara label centred at `(left+right)/2` above the box with the aksara font.
+- [x] Bottom bar: the aksara name (and the Latin name smaller), or "Tidak ada objek"; plus the hint "Arahkan Kamera ke Objek di Sekitarmu" and the shutter button.
 - **Done when:** on a real device the preview stays smooth while detection updates. The box sits on the object in portrait and in landscape. The label clears when the object leaves the frame.
+- Notes (2026-12-19):
+  - Code: `camera/CameraViewModel.kt` (use cases, analyzer, `StateFlow<FrameResult?>` = detection + upright frame size, `bindToCamera` suspends until cancelled), `camera/CameraScreen.kt` (permission flow, layout), `camera/DetectionOverlay.kt`. `MainActivity` shows `CameraScreen` directly; navigation and home come in Phase 5.
+  - Added `camera-camera2`/`camera-lifecycle`/`camera-compose` 1.7.0 (min AGP 8.9.1, compileSdk 36; transitive `viewfinder-compose` 1.7.0 min AGP 8.1.1) and `lifecycle-runtime-compose`/`lifecycle-viewmodel-compose` 2.10.0 (min AGP 8.6.0, compileSdk 35).
+  - `CameraXViewfinder` defaults to `ContentScale.Crop` + `Alignment.Center` = FILL_CENTER, which is what `Box.toView` maps to.
+  - Analysis uses a 640×480 target (`ResolutionStrategy`); preview and capture only fix 4:3. Use-case `targetRotation` is set from the display rotation on every bind, since the ViewModel outlives rotation.
+  - The detector is created lazily on the analysis thread and closed there in `onCleared()`, after any in-flight frame.
+  - Permission: denied → rationale + "Izinkan Kamera"; if the system won't ask again, the button opens app settings; the grant is re-checked on resume.
+  - Layout follows the old `activity_camera.xml` (title on top, camera, name at the bottom, shutter at the end) using the default M3 `Scaffold` layout: `CenterAlignedTopAppBar` in primary orange with "Arahkan Kamera" in aksara Jawa (`camera_hint_aksara`, written by the owner; auto-sized up to 24 sp, one line) and its Latin text as a subtitle (M3 1.4.0's subtitle top bar is `internal`, so it's a two-`Text` title), a `BottomAppBar` (fixed 80 dp, `surfaceContainer`) with the aksara (26 sp) + Latin name, and a default `FloatingActionButton` (primaryContainer) at `FabPosition.End`, just above the bar. Icon: Material `photo_camera` vector copied from the old app (`res/drawable/ic_camera.xml`); `material-icons-core` has no camera icon and `material-icons-extended` is frozen and huge. The theme gained `primaryContainer`/`onPrimaryContainer` and the `surfaceContainer*` roles (warm neutrals) so default M3 parts stay on-brand instead of falling back to baseline purple. Box and label tag use the old red (`Red`, #EE6C74). Landscape has too little height for two bars: title, name and FAB go in a 280 dp `surfaceContainer` side panel, with dark status-bar icons. The viewfinder is clipped so boxes don't draw over the bars.
+  - The shutter is shown but disabled until Phase 4. `ImageCapture` is already bound.
+  - Checked on the SM-A566B: boxes line up in portrait, landscape 90° and 270°; steady-state inference 90–110 ms (≈9 detections/s). One of three landscape switches showed a black preview for a few seconds in a screenshot, then recovered; not reproduced since.
+  - **Benchmark (2026-12-19, SM-A566B, USB-charging, phone still on the desk aimed at one object, 10 s warm-up, 3 min cool-down between runs):**
+
+    | Run | Inference median | Detections/s | Battery temp |
+    |---|---|---|---|
+    | 2 threads, 1 min | 105.8 ms | 8.4 | 35.9 → 36.0 °C |
+    | 4 threads, 1 min | 111.1 ms | 8.1 | 35.2 → 35.4 °C |
+    | 6 threads, 1 min | 105.8 ms | 8.4 | 35.9 → 36.0 °C |
+    | 4 threads, 5 min | 114.7 ms | 7.9 | 35.9 → 36.3 °C |
+
+    - Thread count makes no difference, so `SsdDetector` now uses **2 threads** (same speed, less CPU). The cost is mostly single-threaded; likely the `TFLite_Detection_PostProcess` op (18,414 anchors × 91 classes) or ops not running on XNNPACK. Not confirmed: profile per op with `benchmark_model --enable_op_profiling` (Phase 7) before choosing an optimization. If post-processing dominates, int8 will help less than expected.
+    - Sustained: inference levels off after ~2 min at ~9 % slower (106 → 115 ms) and stays flat; thermal status reached 1 (light). No analysis throttling needed.
+    - Per frame, only ~12–14 ms is outside inference (toBitmap, preprocessing, parsing), so reusing the bitmap is not worth it.
+    - UI: Compose redraws only on detection updates (~8/s); 90th-percentile frame time 16–22 ms. The preview is a separate surface and unaffected.
 
 ### Phase 4: Capture and save
 - [ ] Shutter: `ImageCapture.takePicture` to an in-memory or cache file at full resolution, recording the current `Detection` (label) with it.
@@ -251,7 +274,7 @@ These keep SSD MobileNet V2 FPNLite and are allowed under constraint 1. The pipe
 - Full-integer **int8** post-training quantization (`representative_dataset` from COCO val images, `inference_input_type=tf.uint8` or float). Compare against the current **float16-weight** model on size, latency and mAP. Remember that int8 input changes `NormalizeOp` and quantization parameters in the app.
 - Evaluate the **.tflite** itself on COCO, not only the TF checkpoint. The notebook's 0.282 mAP is for the checkpoint, on about 100 images.
 - Compare input sizes, 320 vs 384, for speed against accuracy.
-- Benchmark with LiteRT's `benchmark_model` tool on the device (CPU and XNNPACK threads, GPU) alongside the in-app latency numbers from Phase 2.
+- Benchmark with LiteRT's `benchmark_model` tool on the device (CPU and XNNPACK threads, GPU) alongside the in-app latency numbers from Phase 2. Use `--enable_op_profiling=true` to see how much time the post-processing op takes (Phase 3 found thread count has no effect).
 
 ---
 

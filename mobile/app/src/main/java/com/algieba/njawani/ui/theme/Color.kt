@@ -8,3 +8,14 @@ val Dark = Color(0xFF1C1D31)
 val Background = Color(0xFFF8F8F8)
 val SemiDark = Color(0xFF646464)
 val Red = Color(0xFFEE6C74)
+
+// Tonal container pair for Orange (M3 tones 90 / 10), used by FABs and other "container" parts.
+val OrangeContainer = Color(0xFFFFDCC4)
+val OnOrangeContainer = Color(0xFF301400)
+
+// Warm neutral surface containers around Background, for bars and other default M3 surfaces.
+val SurfaceContainerLowest = Color(0xFFFFFFFF)
+val SurfaceContainerLow = Color(0xFFF6F3F1)
+val SurfaceContainer = Color(0xFFF1EDEA)
+val SurfaceContainerHigh = Color(0xFFEBE7E4)
+val SurfaceContainerHighest = Color(0xFFE5E1DE)

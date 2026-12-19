@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Color
 private val ColorScheme = lightColorScheme(
     primary = Orange,
     onPrimary = Color.White,
+    primaryContainer = OrangeContainer,
+    onPrimaryContainer = OnOrangeContainer,
     secondary = Dark,
     onSecondary = Color.White,
     background = Background,
@@ -16,6 +18,11 @@ private val ColorScheme = lightColorScheme(
     surface = Background,
     onSurface = Dark,
     onSurfaceVariant = SemiDark,
+    surfaceContainerLowest = SurfaceContainerLowest,
+    surfaceContainerLow = SurfaceContainerLow,
+    surfaceContainer = SurfaceContainer,
+    surfaceContainerHigh = SurfaceContainerHigh,
+    surfaceContainerHighest = SurfaceContainerHighest,
     error = Red,
     onError = Color.White,
 )

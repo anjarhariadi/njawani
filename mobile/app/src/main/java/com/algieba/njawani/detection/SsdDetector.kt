@@ -26,7 +26,8 @@ class SsdDetector(
 ) : Closeable {
     private val interpreter = Interpreter(
         FileUtil.loadMappedFile(context, modelAsset),
-        Interpreter.Options().setNumThreads(4),
+        // 2, 4 and 6 threads ran equally fast on the test phone (~106 ms), so use the fewest.
+        Interpreter.Options().setNumThreads(2),
     ).apply { allocateTensors() }
 
     /** Square input side, read from the model (384 for the current file). */
