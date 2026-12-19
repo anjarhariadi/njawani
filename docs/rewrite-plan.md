@@ -2,7 +2,7 @@
 
 Plan for rewriting the Njawani Android app from scratch in `mobile/`. Written so an agent starting a fresh session can pick up the work without the original conversation. Read this whole file before changing code.
 
-Last updated: 2026-12-19. Status: **Phases 0–1 done, Phase 2 not started. All owner questions answered (§7).**
+Last updated: 2026-12-19. Status: **Phases 0–2 done, Phase 3 not started. All owner questions answered (§7).**
 
 ---
 
@@ -126,7 +126,7 @@ Every version below was checked on 2026-12-19 to need **AGP ≤ 8.13 and compile
 | Camera | camera-core, camera-camera2, camera-lifecycle, camera-compose | 1.7.0 | `CameraXViewfinder` from camera-compose for the preview |
 | Inference | `com.google.ai.edge.litert:litert` | 2.5.0 | Google Maven. Contains `org.tensorflow.lite.Interpreter`. |
 | Preprocessing | `com.google.ai.edge.litert:litert-support` | 2.5.0 | `ImageProcessor`, `TensorImage`, `ResizeOp`, `Rot90Op`, `NormalizeOp`, in package **`com.google.ai.edge.litert.support.*`** (the old `org.tensorflow.lite.support.*` package moved) |
-| GPU (optional) | `litert-gpu` 2.5.0, `litert-gpu-api` 1.4.2 | | **Unverified**: `litert-gpu` 2.5.0's Java jar didn't show a `GpuDelegate` class. Check during Phase 2. CPU (XNNPACK, the default) is fine without it. |
+| GPU (not used) | `litert-gpu` 2.5.0, `litert-gpu-api` 1.4.2 | | Checked in Phase 2: no `GpuDelegate`/`CompatibilityList` class in 2.5.0. CPU (XNNPACK) only. |
 | Images in gallery | `io.coil-kt.coil3:coil-compose` | 3.7.0 | AGP/compileSdk limits not checked yet; check before adding |
 
 **Not used:** OpenCV, MediaPipe, ML Kit, Play Services TFLite, Hilt or any DI, Room, multi-module setup.
@@ -185,8 +185,8 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
 - **Done when:** the app builds and shows a themed placeholder screen with some aksara text rendered correctly.
 - Notes: `labels.csv` is plain CSV (no field contains a comma). The theme is light-only with dynamic color off (the old app had no dark design). The old `mipmap-*/ic_launcher_foreground.png` files were not copied: nothing references them.
 
-### Phase 2: Detector core (thesis-critical)
-- [ ] `SsdDetector(context, modelAsset = "ssd_mobilenet_v2_384.tflite", labels)`:
+### Phase 2: Detector core (thesis-critical) ✅ (done 2026-12-19)
+- [x] `SsdDetector(context, modelAsset = "ssd_mobilenet_v2_384.tflite", labels)`:
   - Load with `FileUtil.loadMappedFile` and create `Interpreter(model, Interpreter.Options().setNumThreads(4))`.
   - Read the input size from `getInputTensor(0).shape()[1]`.
   - `ImageProcessor`: `Rot90Op(-rotationDegrees / 90)` → `ResizeOp(size, size, BILINEAR)` → `NormalizeOp(127.5f, 127.5f)`. Note: ResizeOp stretches without cropping, matching the training/export and the old app.
@@ -195,10 +195,20 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
   - Return `Detection?` (or a list, so a re-exported model with `max_detections > 1` works without code changes). Drop results below `SCORE_THRESHOLD = 0.38f` and `???` labels.
   - Measure the time of each `run` and expose it (log it, and optionally show it in debug builds). The thesis can use these numbers.
   - `close()` releases the interpreter. The ViewModel calls it in `onCleared()`.
-- [ ] Optional GPU: check whether a GPU delegate is available in LiteRT 2.5.0 (`CompatibilityList().isDelegateSupportedOnThisDevice`); if so, add a delegate with CPU fallback. If it isn't simple, skip it and note why in this file.
-- [ ] Keep output parsing (thresholding, label lookup, mapping a normalized box to view coordinates) in plain functions with **no Android dependencies**, and **unit-test** them.
-- [ ] **Instrumented test** on a device: run the detector on a bundled test photo containing a person (put it in `androidTest/assets/`; use an image you have rights to) and assert top label `manungsa` with score > 0.38.
+- [x] ~~Optional GPU~~ skipped: `litert-gpu` 2.5.0 contains no `GpuDelegate` or `CompatibilityList` class (only `litert-gpu-api` 1.4.2's `GpuDelegateFactory` interface), so there is no simple delegate to add. CPU/XNNPACK only. Original item: check whether a GPU delegate is available in LiteRT 2.5.0 (`CompatibilityList().isDelegateSupportedOnThisDevice`); if so, add a delegate with CPU fallback. If it isn't simple, skip it and note why in this file.
+- [x] Keep output parsing (thresholding, label lookup, mapping a normalized box to view coordinates) in plain functions with **no Android dependencies**, and **unit-test** them.
+- [x] **Instrumented test** on a device: run the detector on a bundled test photo containing a person (put it in `androidTest/assets/`; use an image you have rights to) and assert top label `manungsa` with score > 0.38.
 - **Done when:** both tests pass. It also confirms the normalization fix works on real data.
+- Notes (2026-12-19):
+  - Code: `detection/Detection.kt` (`Box`, `Detection`, `SCORE_THRESHOLD`, `parseDetections`, `Box.toView` for FILL_CENTER), `detection/SsdDetector.kt`. Unit tests: `DetectionTest`. Instrumented: `androidTest/.../SsdDetectorTest` (top label, box against the host reference, and a 90° sensor-rotation case).
+  - `Box` is a plain data class instead of `RectF`, so parsing and mapping stay testable without Android.
+  - The processor resizes before `Rot90Op` (the output is square, so the result is the same and it is cheaper).
+  - LiteRT 2.5.0 AARs (`litert`, `litert-support`, `litert-support-api`, `litert-gpu`) have no `aar-metadata.properties`, so no AGP/compileSdk limit. Native libs ship for arm64-v8a, armeabi-v7a and x86_64 only (no 32-bit x86 emulators).
+  - Test photo `androidTest/assets/person.jpg`: "Man walking down Rue Coquerez, Lille, 2026" by DimiTalen, CC0, Wikimedia Commons, scaled to 480x720.
+  - **Host check** with Python `ai-edge-litert` (Python 3.12 venv, PIL bilinear resize): output order confirmed (0 scores, 1 boxes, 2 count, 3 classes). On the test photo, [-1, 1] input gives class 0, score 0.727, box l .385 t .610 r .476 b .802; the old [0, 1] input gives 0.705 with almost the same box, so this photo shows the normalization fix only slightly.
+  - `connectedDebugAndroidTest` passed on a Samsung SM-A566B (Android 17), including the rotation case. Logged inference there: 110.6 ms and 99.9 ms (two cold single runs, 4 CPU threads; not a benchmark). Expect roughly 10 detections/s in Phase 3, so analysis must stay off the preview path.
+  - No emulator system image is installed on the dev machine; instrumented tests run on the phone.
+
 
 ### Phase 3: Camera screen
 - [ ] Camera permission through `rememberLauncherForActivityResult(RequestPermission())`. Show an explanation with a retry when it's denied. Don't block `onCreate`.
