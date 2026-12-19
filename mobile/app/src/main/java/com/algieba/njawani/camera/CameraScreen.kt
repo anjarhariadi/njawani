@@ -145,7 +145,7 @@ private fun CameraContent(modifier: Modifier, viewModel: CameraViewModel = viewM
                 ) {
                     TitleBlock(MaterialTheme.colorScheme.onSurface)
                     DetectionName(detection, Alignment.CenterHorizontally)
-                    ShutterButton()
+                    ShutterButton(viewModel::capture)
                 }
             }
         }
@@ -164,7 +164,7 @@ private fun CameraContent(modifier: Modifier, viewModel: CameraViewModel = viewM
                     DetectionName(detection, Alignment.Start, Modifier.padding(start = 12.dp))
                 }
             },
-            floatingActionButton = { ShutterButton() },
+            floatingActionButton = { ShutterButton(viewModel::capture) },
         ) { padding ->
             viewfinder(Modifier.padding(padding).fillMaxSize())
         }
@@ -215,8 +215,8 @@ private fun DetectionName(detection: Detection?, alignment: Alignment.Horizontal
 }
 
 @Composable
-private fun ShutterButton() {
-    FloatingActionButton(onClick = {}) { // capture arrives in Phase 4
+private fun ShutterButton(onClick: () -> Unit) {
+    FloatingActionButton(onClick = onClick) {
         Icon(painterResource(R.drawable.ic_camera), contentDescription = stringResource(R.string.camera_capture))
     }
 }

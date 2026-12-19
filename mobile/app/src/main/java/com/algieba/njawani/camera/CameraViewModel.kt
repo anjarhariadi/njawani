@@ -1,10 +1,14 @@
 package com.algieba.njawani.camera
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.util.Log
 import android.util.Size
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
@@ -15,9 +19,12 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
+import com.algieba.njawani.capture.renderCapture
 import com.algieba.njawani.detection.Detection
 import com.algieba.njawani.detection.SsdDetector
 import com.algieba.njawani.detection.loadLabels
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -63,10 +70,58 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         .build()
         .apply { setAnalyzer(analysisExecutor, ::analyze) }
 
-    /** Bound now so the session is final; the shutter uses it in Phase 4. */
-    val imageCapture: ImageCapture = ImageCapture.Builder()
-        .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio4by3).build())
+    private val imageCapture: ImageCapture = ImageCapture.Builder()
+        .setResolutionSelector(
+            ResolutionSelector.Builder()
+                .setAspectRatioStrategy(ratio4by3)
+                // shortcut: capped at ~5 MP instead of the sensor maximum (50 MP would be ~200 MB as a Bitmap); raise if sharper saved photos are wanted.
+                .setResolutionStrategy(
+                    ResolutionStrategy(Size(2560, 1920), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER),
+                )
+                .build(),
+        )
         .build()
+
+    private val _captured = MutableStateFlow<Bitmap?>(null)
+
+    /** The last captured photo with the box and label drawn on it, until [discardCapture]. */
+    val captured: StateFlow<Bitmap?> = _captured.asStateFlow()
+
+    @Volatile
+    private var capturing = false
+
+    /** Takes a photo, recording the detection shown at this moment. */
+    fun capture() {
+        if (capturing) return
+        capturing = true
+        val detection = _result.value?.detection
+        // Callback runs off the main thread: decoding and drawing a 5 MP photo is slow.
+        imageCapture.takePicture(Dispatchers.Default.asExecutor(), object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                try {
+                    val degrees = image.imageInfo.rotationDegrees
+                    val raw = image.use { it.toBitmap() }
+                    val upright = if (degrees == 0) raw else Bitmap.createBitmap(
+                        raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(degrees.toFloat()) }, true,
+                    )
+                    _captured.value = renderCapture(getApplication(), upright, detection)
+                } catch (e: Exception) {
+                    Log.e(TAG, "capture failed", e)
+                } finally {
+                    capturing = false
+                }
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                Log.e(TAG, "capture failed", exception)
+                capturing = false
+            }
+        })
+    }
+
+    fun discardCapture() {
+        _captured.value = null
+    }
 
     private fun analyze(image: ImageProxy) = image.use {
         val rotation = it.imageInfo.rotationDegrees
@@ -106,5 +161,9 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         // Runs after any frame still being analyzed, on the thread that owns the detector.
         analysisExecutor.execute { if (detectorLazy.isInitialized()) detector.close() }
         analysisExecutor.shutdown()
+    }
+
+    private companion object {
+        const val TAG = "CameraViewModel"
     }
 }

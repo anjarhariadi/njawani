@@ -2,7 +2,7 @@
 
 Plan for rewriting the Njawani Android app from scratch in `mobile/`. Written so an agent starting a fresh session can pick up the work without the original conversation. Read this whole file before changing code.
 
-Last updated: 2026-12-19. Status: **Phases 0–3 done, Phase 4 not started. All owner questions answered (§7).**
+Last updated: 2026-12-19. Status: **Phases 0–3 done, Phase 4 implemented but not yet verified on a device. All owner questions answered (§7).**
 
 ---
 
@@ -241,7 +241,10 @@ Each phase ends with a build plus the tests named in it, and one commit (or a fe
     - Per frame, only ~12–14 ms is outside inference (toBitmap, preprocessing, parsing), so reusing the bitmap is not worth it.
     - UI: Compose redraws only on detection updates (~8/s); 90th-percentile frame time 16–22 ms. The preview is a separate surface and unaffected.
 
-### Phase 4: Capture and save
+### Phase 4: Capture and save (code done 2026-12-19; device check pending)
+- Notes: `camera/CameraViewModel.capture()` takes the photo (callback off the main thread), rotates it upright and draws box + label with `capture/CaptureRenderer.kt` (android `Canvas`, `nykngayogyan` typeface; normalized box maps straight onto the photo). The result is held in `captured` (survives rotation). `capture/CapturePreviewScreen.kt` shows it (Simpan / Hapus / back = Hapus); `capture/GallerySaver.kt` writes to `Pictures/Njawani` (RELATIVE_PATH on 29+, `DATA` path on 24–28). `WRITE_EXTERNAL_STORAGE` is declared with `maxSdkVersion=28` and requested at runtime on those versions. `MainActivity` swaps camera/preview on `captured` (no nav yet).
+- **Deviations:** capture is capped at ~5 MP (2560×1920) rather than the sensor maximum, because a 50 MP Bitmap is ~200 MB. After Simpan the app returns to the camera (with the toast), since the gallery arrives in Phase 5. No unit test: the new code is all Android drawing/MediaStore. Verify by hand.
+- Still to check: saved image appears in Photos/Files under Njawani on API 29+ and on a ≤28 emulator; box lines up on the photo in portrait and landscape.
 - [ ] Shutter: `ImageCapture.takePicture` to an in-memory or cache file at full resolution, recording the current `Detection` (label) with it.
 - [ ] `CapturePreviewScreen`: the photo with the detection **box drawn on it** and the aksara label (owner's decision, §7). "Simpan" draws photo + box + label into one bitmap (Android `Canvas` with the aksara `Typeface`; map the normalized box onto the full-resolution photo, not the preview) and inserts it through **MediaStore** into `Pictures/Njawani` (`RELATIVE_PATH` on API 29+). Then show "Tersimpan di Galeri" and go to the gallery. "Hapus" deletes the temp file and goes back.
 - [ ] API 24–28: MediaStore insert into `Pictures` needs `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="28"`. Declare it only up to 28.
