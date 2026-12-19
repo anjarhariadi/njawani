@@ -57,10 +57,15 @@ fun NjawaniNavHost() {
                     NavigationBarItem(
                         selected = current?.hasRoute(route::class) == true,
                         onClick = {
-                            nav.navigate(route) {
-                                popUpTo<Home> { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            if (route == Home) {
+                                // Home is the base of the stack: just pop back to it (no state to restore).
+                                nav.popBackStack(Home, inclusive = false)
+                            } else {
+                                nav.navigate(route) {
+                                    popUpTo<Home> { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
                             }
                         },
                         icon = { if (icon != null) Icon(icon, null) else Icon(painterResource(R.drawable.ic_gallery), null) },
