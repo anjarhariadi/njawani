@@ -35,6 +35,16 @@ suspend fun loadGalleryImages(context: Context): List<Uri> = withContext(Dispatc
     }
 }
 
+/** The detected object's Latin name saved with [uri] by `saveToGallery`, or null (older images). */
+suspend fun loadLatinName(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+    try {
+        context.contentResolver.query(uri, arrayOf(MediaStore.Images.Media.DESCRIPTION), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    } catch (e: SecurityException) {
+        null
+    }
+}
+
 /**
  * Deletes [uri]. Returns null when it is gone. Returns an [IntentSender] when the system must
  * ask the user first (images the app no longer owns, e.g. after a reinstall): launch it, and on

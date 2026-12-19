@@ -19,3 +19,7 @@ val SurfaceContainerLow = Color(0xFFF6F3F1)
 val SurfaceContainer = Color(0xFFF1EDEA)
 val SurfaceContainerHigh = Color(0xFFEBE7E4)
 val SurfaceContainerHighest = Color(0xFFE5E1DE)
+
+// Deeper oranges for the home/gallery accents: the brand Orange is too light for text and white-on-orange.
+val HeroTop = Color(0xFFE8703F)
+val HeroBottom = Color(0xFFB84A25)

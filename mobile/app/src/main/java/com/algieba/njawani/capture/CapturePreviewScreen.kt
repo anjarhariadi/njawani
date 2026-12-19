@@ -48,10 +48,10 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "CapturePreview"
 
-/** Shows the captured [photo] (box and label already drawn). Simpan saves it, Hapus discards it. */
+/** Shows the [capture] (box and label already drawn). Simpan saves it, Hapus discards it. */
 @Composable
 fun CapturePreviewScreen(
-    photo: android.graphics.Bitmap,
+    capture: com.algieba.njawani.camera.Capture,
     onDiscard: () -> Unit,
     onSaved: () -> Unit,
     modifier: Modifier = Modifier,
@@ -65,7 +65,7 @@ fun CapturePreviewScreen(
         saving = true
         scope.launch {
             try {
-                saveToGallery(context, photo)
+                saveToGallery(context, capture.photo, capture.label?.latin)
                 Toast.makeText(context, R.string.preview_saved, Toast.LENGTH_SHORT).show()
                 onSaved()
             } catch (e: Exception) {
@@ -96,7 +96,7 @@ fun CapturePreviewScreen(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
         )
         Image(
-            photo.asImageBitmap(),
+            capture.photo.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)),

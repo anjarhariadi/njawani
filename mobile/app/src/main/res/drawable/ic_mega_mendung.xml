@@ -1,0 +1,20 @@
+<!-- Mega mendung cloud: three nested bands of one cloud outline. Draw it faint (alpha) behind text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="100dp"
+    android:viewportWidth="160"
+    android:viewportHeight="100">
+    <group android:pivotX="94" android:pivotY="72" android:scaleX="1" android:scaleY="1">
+        <path android:pathData="M30,72 C22,72 15,66 16,58 C17,50 27,48 31,54 C34,59 30,64 25,62 C22,60 23,57 25,57" android:strokeColor="#E8703F" android:strokeAlpha="1" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M30,72 C32,58 44,48 58,50 C62,36 80,28 94,36 C102,26 124,28 128,44 C142,42 154,54 148,66 C144,74 132,76 126,70 C120,64 124,56 131,57 C136,58 136,64 132,64" android:strokeColor="#E8703F" android:strokeAlpha="1" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M30,72 C48,84 68,68 88,78 C102,85 116,72 126,70" android:strokeColor="#E8703F" android:strokeAlpha="1" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <group android:pivotX="94" android:pivotY="72" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:pathData="M30,72 C22,72 15,66 16,58 C17,50 27,48 31,54 C34,59 30,64 25,62 C22,60 23,57 25,57" android:strokeColor="#E8703F" android:strokeAlpha="0.8" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M30,72 C32,58 44,48 58,50 C62,36 80,28 94,36 C102,26 124,28 128,44 C142,42 154,54 148,66 C144,74 132,76 126,70 C120,64 124,56 131,57 C136,58 136,64 132,64" android:strokeColor="#E8703F" android:strokeAlpha="0.8" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <group android:pivotX="94" android:pivotY="72" android:scaleX="0.46" android:scaleY="0.46">
+        <path android:pathData="M30,72 C22,72 15,66 16,58 C17,50 27,48 31,54 C34,59 30,64 25,62 C22,60 23,57 25,57" android:strokeColor="#E8703F" android:strokeAlpha="0.6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M30,72 C32,58 44,48 58,50 C62,36 80,28 94,36 C102,26 124,28 128,44 C142,42 154,54 148,66 C144,74 132,76 126,70 C120,64 124,56 131,57 C136,58 136,64 132,64" android:strokeColor="#E8703F" android:strokeAlpha="0.6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

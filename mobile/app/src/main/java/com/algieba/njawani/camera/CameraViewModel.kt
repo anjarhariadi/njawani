@@ -20,6 +20,7 @@ import androidx.camera.lifecycle.awaitInstance
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import com.algieba.njawani.capture.renderCapture
+import com.algieba.njawani.detection.Label
 import com.algieba.njawani.detection.Detection
 import com.algieba.njawani.detection.SsdDetector
 import com.algieba.njawani.detection.loadLabels
@@ -82,10 +83,10 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         )
         .build()
 
-    private val _captured = MutableStateFlow<Bitmap?>(null)
+    private val _captured = MutableStateFlow<Capture?>(null)
 
     /** The last captured photo with the box and label drawn on it, until [discardCapture]. */
-    val captured: StateFlow<Bitmap?> = _captured.asStateFlow()
+    val captured: StateFlow<Capture?> = _captured.asStateFlow()
 
     @Volatile
     private var capturing = false
@@ -104,7 +105,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                     val upright = if (degrees == 0) raw else Bitmap.createBitmap(
                         raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(degrees.toFloat()) }, true,
                     )
-                    _captured.value = renderCapture(getApplication(), upright, detection)
+                    _captured.value = Capture(renderCapture(getApplication(), upright, detection), detection?.label)
                 } catch (e: Exception) {
                     Log.e(TAG, "capture failed", e)
                 } finally {
@@ -167,3 +168,6 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         const val TAG = "CameraViewModel"
     }
 }
+
+/** A captured photo (box and label drawn on it) and what was detected in it, if anything. */
+class Capture(val photo: Bitmap, val label: Label?)
