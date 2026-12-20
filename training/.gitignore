@@ -3,3 +3,4 @@ merged/
 merged.zip
 .venv
 models/
+**/__pycache__
