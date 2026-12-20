@@ -34,6 +34,7 @@ import com.algieba.njawani.gallery.GalleryScreen
 import com.algieba.njawani.gallery.PhotoScreen
 import com.algieba.njawani.home.HomeScreen
 import com.algieba.njawani.home.ProfileScreen
+import com.algieba.njawani.write.WriteScreen
 import kotlinx.serialization.Serializable
 
 @Serializable object Home
@@ -41,6 +42,7 @@ import kotlinx.serialization.Serializable
 @Serializable object Gallery
 @Serializable object Profile
 @Serializable data class Photo(val uri: String)
+@Serializable data class Write(val latin: String, val aksara: String)
 
 private val Start = AnimatedContentTransitionScope.SlideDirection.Start
 private val End = AnimatedContentTransitionScope.SlideDirection.End
@@ -122,6 +124,7 @@ fun NjawaniNavHost() {
                     onDiscard = viewModel::discardCapture,
                     // Back from the gallery then goes home, not to the camera.
                     onSaved = { nav.navigate(Gallery) { popUpTo<Home>() } },
+                    onWrite = { nav.navigate(Write(it.latin, it.aksara)) },
                 )
             } ?: CameraScreen()
         }
@@ -130,7 +133,14 @@ fun NjawaniNavHost() {
         }
         composable<Profile> { ProfileScreen() }
         composable<Photo> { entry ->
-            PhotoScreen(entry.toRoute<Photo>().uri.toUri(), onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() })
+            PhotoScreen(entry.toRoute<Photo>().uri.toUri(), onBack = { nav.popBackStack() },
+                onDone = { nav.popBackStack() },
+                onWrite = { latin, aksara -> nav.navigate(Write(latin, aksara)) },
+            )
+        }
+        composable<Write> { entry ->
+            val route = entry.toRoute<Write>()
+            WriteScreen(route.latin, route.aksara, onBack = { nav.popBackStack() })
         }
     }
     }

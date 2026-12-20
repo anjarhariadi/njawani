@@ -1,6 +1,7 @@
 package com.algieba.njawani.gallery
 
 import android.app.Activity
+import android.content.ContentUris
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -17,6 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,8 +58,16 @@ import com.algieba.njawani.ui.WhiteStatusBarIcons
 
 /** Full-screen view of one saved image, with a confirmed delete. [onDone] is called once it's gone. */
 @Composable
-fun PhotoScreen(uri: Uri, onBack: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun PhotoScreen(
+    uri: Uri,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+    onWrite: (latin: String, aksara: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
+    // Images saved before labels were kept have none, so they can't be practised.
+    val label = remember(uri) { parseDescription(savedLabel(context, ContentUris.parseId(uri))) }
     var confirming by remember { mutableStateOf(false) }
 
     // The system's own confirmation, for images this install no longer owns.
@@ -78,7 +95,7 @@ fun PhotoScreen(uri: Uri, onBack: () -> Unit, onDone: () -> Unit, modifier: Modi
             model = uri,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 96.dp)
+            modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 72.dp, bottom = 120.dp)
                 .clip(RoundedCornerShape(24.dp)),
         )
         IconButton(
@@ -88,14 +105,26 @@ fun PhotoScreen(uri: Uri, onBack: () -> Unit, onDone: () -> Unit, modifier: Modi
             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White)
         }
         Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
-                .clip(RoundedCornerShape(50)).background(Red).clickable { confirming = true }
-                .padding(horizontal = 28.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Delete, contentDescription = null, tint = Color.White)
-            Text(stringResource(R.string.preview_discard), color = Color.White, fontWeight = FontWeight.Bold)
+            val (latin, aksara) = label
+            val hasLabel = latin != null && aksara != null
+            if (hasLabel) {
+                Button(
+                    onClick = { onWrite(latin!!, aksara!!) },
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    contentPadding = PaddingValues(horizontal = 24.dp),
+                ) {
+                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.write_start))
+                }
+            }
+            FilledTonalIconButton(onClick = { confirming = true }, modifier = Modifier.size(56.dp)) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.preview_discard), modifier = Modifier.size(28.dp))
+            }
         }
     }
 

@@ -32,4 +32,17 @@
     <string name="photo_delete_failed">Gambar gagal dihapus!</string>
     <string name="gallery_count">%d gambar</string>
     <string name="back">Kembali</string>
+    <string name="write_start">Belajar Menulis</string>
+    <string name="write_hint">Tulis ulang aksara di atas pada kolom di bawah</string>
+    <string name="write_clear">Hapus</string>
+    <string name="write_undo">Urungkan</string>
+    <string name="write_score">Nilai</string>
+    <string name="write_retry">Coba lagi</string>
+    <string name="write_done">Selesai</string>
+    <string name="write_rating_mirip">Mirip!</string>
+    <string name="write_rating_lumayan">Lumayan</string>
+    <string name="write_rating_kurang">Kurang</string>
+    <string name="write_message_mirip">Tulisanmu sudah sangat mirip dengan aksara di atas.</string>
+    <string name="write_message_lumayan">Sudah hampir. Perhatikan lagi bentuk dan proporsinya, lalu coba sekali lagi.</string>
+    <string name="write_message_kurang">Belum mirip. Amati bentuk aksara di atas, lalu coba lagi.</string>
 </resources>

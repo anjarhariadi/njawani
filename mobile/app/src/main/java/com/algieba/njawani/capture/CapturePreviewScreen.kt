@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.algieba.njawani.R
+import com.algieba.njawani.detection.Label
 import com.algieba.njawani.ui.WhiteStatusBarIcons
 import kotlinx.coroutines.launch
 
@@ -54,6 +55,7 @@ fun CapturePreviewScreen(
     capture: com.algieba.njawani.camera.Capture,
     onDiscard: () -> Unit,
     onSaved: () -> Unit,
+    onWrite: (Label) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -101,8 +103,18 @@ fun CapturePreviewScreen(
             contentScale = ContentScale.Fit,
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)),
         )
+        capture.label?.let { label ->
+            OutlinedButton(
+                onClick = { onWrite(label) },
+                enabled = !saving,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).height(56.dp),
+            ) { Text(stringResource(R.string.write_start), fontWeight = FontWeight.Bold) }
+        }
         Row(
-            Modifier.fillMaxWidth().padding(20.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp, top = if (capture.label == null) 20.dp else 0.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(
