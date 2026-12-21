@@ -63,6 +63,8 @@ val BrandGradient = object : ShaderBrush() {
 /** "Hanacaraka", the first five aksara Jawa letters; used as decoration. */
 const val HANACARAKA = "ꦲꦤꦕꦫꦏ"
 
+const val NJAWANI = "ꦚ꧀ꦗꦮꦤꦶ"
+
 /** A rectangle whose bottom edge is a soft wave, like the old home background. */
 private object WaveShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {

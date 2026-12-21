@@ -17,7 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.algieba.njawani.R
-import com.algieba.njawani.ui.HANACARAKA
+import com.algieba.njawani.ui.NJAWANI
 import com.algieba.njawani.ui.theme.AksaraFontFamily
 import com.algieba.njawani.ui.theme.Orange
 
@@ -29,7 +29,7 @@ fun ProfileScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(HANACARAKA, fontFamily = AksaraFontFamily, fontSize = 48.sp, color = Orange, maxLines = 1)
+        Text(NJAWANI, fontFamily = AksaraFontFamily, fontSize = 48.sp, color = Orange, maxLines = 1)
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
             stringResource(R.string.profile_about),
