@@ -27,7 +27,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +53,7 @@ fun HomeScreen(
     onOpen: (Uri) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val images by rememberGalleryImages()
+    val images = rememberGalleryImages().value
     val scroll = rememberScrollState()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Top bar: stays put while the content below scrolls.
@@ -124,9 +123,9 @@ fun HomeScreen(
             }
         }
 
-        if (images.isEmpty()) {
+        if (images != null && images.isEmpty()) {
             EmptyImages(Modifier.padding(horizontal = 20.dp).fillMaxWidth())
-        } else {
+        } else if (images != null) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),

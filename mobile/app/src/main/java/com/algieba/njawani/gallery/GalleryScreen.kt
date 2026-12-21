@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,7 +26,7 @@ import com.algieba.njawani.ui.PhotoCard
 
 @Composable
 fun GalleryScreen(onOpen: (Uri) -> Unit, modifier: Modifier = Modifier) {
-    val images by rememberGalleryImages()
+    val images = rememberGalleryImages().value
     val grid = rememberLazyGridState()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         PageHeader(
@@ -36,8 +35,9 @@ fun GalleryScreen(onOpen: (Uri) -> Unit, modifier: Modifier = Modifier) {
             elevated = grid.canScrollBackward,
             color = MaterialTheme.colorScheme.primary,
             onColor = MaterialTheme.colorScheme.onPrimary,
-            trailing = stringResource(R.string.gallery_count, images.size),
+            trailing = images?.let { stringResource(R.string.gallery_count, it.size) },
         )
+        if (images == null) return@Column // still loading
         if (images.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.TopCenter) {
                 EmptyImages(Modifier.fillMaxWidth())

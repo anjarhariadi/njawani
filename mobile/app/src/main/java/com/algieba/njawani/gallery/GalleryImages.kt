@@ -10,12 +10,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.launch
 
-/** The saved images, reloaded every time the screen resumes (so it is fresh after save or delete). */
+/** The saved images, reloaded every time the screen resumes (so it is fresh after save or delete); null until first loaded. */
 @Composable
-fun rememberGalleryImages(): State<List<GalleryImage>> {
+fun rememberGalleryImages(): State<List<GalleryImage>?> {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val images = remember { mutableStateOf(emptyList<GalleryImage>()) }
+    val images = remember { mutableStateOf<List<GalleryImage>?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch { images.value = loadGalleryImages(context) }
     }

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -29,6 +30,9 @@ class WriteViewModel : ViewModel() {
     var result by mutableStateOf<WriteResult?>(null)
         private set
 
+    /** The running evaluation; cancelled when the drawing changes, so no result shows for an old drawing. */
+    private var scoring: Job? = null
+
     var canvasSize = IntSize.Zero
         private set
 
@@ -37,11 +41,15 @@ class WriteViewModel : ViewModel() {
      * shortcut: the drawing is cleared then, scale it with the canvas if that annoys users.
      */
     fun onCanvasSize(size: IntSize) {
-        if (canvasSize != IntSize.Zero && canvasSize != size) strokes.clear()
+        if (canvasSize != IntSize.Zero && canvasSize != size) {
+            scoring?.cancel()
+            strokes.clear()
+        }
         canvasSize = size
     }
 
     fun startStroke(point: Offset) {
+        scoring?.cancel()
         strokes.add(listOf(point))
     }
 
@@ -50,10 +58,12 @@ class WriteViewModel : ViewModel() {
     }
 
     fun undo() {
+        scoring?.cancel()
         strokes.removeLastOrNull()
     }
 
     fun clear() {
+        scoring?.cancel()
         strokes.clear()
         result = null
     }
@@ -66,9 +76,9 @@ class WriteViewModel : ViewModel() {
     fun evaluate(context: Context, latin: String, lines: List<String>, penWidth: Float) {
         val size = canvasSize
         val drawn = strokes.toList()
-        if (size == IntSize.Zero) return
+        if (size == IntSize.Zero || scoring?.isActive == true) return
         val app = context.applicationContext
-        viewModelScope.launch {
+        scoring = viewModelScope.launch {
             val scores = withContext(Dispatchers.Default) {
                 LetterRecognizer(app).use { scoreWriting(renderReference(app, lines), drawn, size.height.toFloat(), penWidth, it::recognize) }
             }
