@@ -1,6 +1,14 @@
 package com.algieba.njawani.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
+import kotlin.math.hypot
 
 // Brand colors from the original app (mobile.old res/values/colors.xml).
 val Orange = Color(0xFFFBA260)
@@ -23,3 +31,9 @@ val SurfaceContainerHighest = Color(0xFFE5E1DE)
 // Deeper oranges for the home/gallery accents: the brand Orange is too light for text and white-on-orange.
 val HeroTop = Color(0xFFE8703F)
 val HeroBottom = Color(0xFFB84A25)
+
+/** Orange-to-red circular gradient: Orange at the top right corner, Red at the far corner. Scales with the shape it fills. */
+val BrandGradient = object : ShaderBrush() {
+    override fun createShader(size: Size): Shader =
+        RadialGradientShader(Offset(size.width, 0f), hypot(size.width, size.height), listOf(Orange, Red))
+}

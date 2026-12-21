@@ -4,7 +4,7 @@
     <application>
         <!-- Second launcher icon, in debug builds only. -->
         <activity
-            android:name=".write.LetterRecorderActivity"
+            android:name=".ui.write.LetterRecorderActivity"
             android:exported="true"
             android:label="Rekam Huruf"
             android:taskAffinity="com.algieba.njawani.recorder"

@@ -137,29 +137,33 @@ Every version below was checked on 2026-12-19 to need **AGP ≤ 8.13 and compile
 
 ## 5. Architecture
 
-Single `:app` module, single Activity, Compose navigation. One ViewModel per screen that has state. No other layers.
+Single `:app` module, single Activity, Compose navigation, MVVM. Folders are split by role; screens are grouped by feature inside `ui/`. (Layout changed 2026-12-21 at the owner's request; the notes in §6 use the older paths, such as `camera/` and `detection/`.)
 
 ```
 com.algieba.njawani/
-├── MainActivity.kt          # setContent { NjawaniTheme { NjawaniNavHost() } }
-├── NjawaniNavHost.kt        # routes: Home, Camera, CapturePreview(uri), Gallery, Photo(uri)
-├── detection/
-│   ├── SsdDetector.kt       # LiteRT Interpreter wrapper: load, preprocess, run, parse outputs
-│   ├── Detection.kt         # data class Detection(box: RectF /*normalized*/, label: Label, score: Float)
-│   └── Labels.kt            # loads assets/labels.csv → List<Label(id, latin, aksara)>
-├── camera/
-│   ├── CameraScreen.kt      # viewfinder + overlay + shutter
-│   ├── CameraViewModel.kt   # owns the detector + analysis executor; StateFlow<Detection?>
-│   └── DetectionOverlay.kt  # Canvas: box + aksara label (nykngayogyan font)
-├── capture/
-│   └── CapturePreviewScreen.kt  # Simpan / Hapus; composite image → MediaStore
-├── gallery/
-│   ├── GalleryRepository.kt # MediaStore query/insert for Pictures/Njawani
-│   ├── GalleryScreen.kt
-│   └── PhotoScreen.kt
-├── home/HomeScreen.kt
-└── ui/theme/                # colors (§2), Outfit typography, aksara FontFamily
+├── MainActivity.kt
+├── ui/
+│   ├── NjawaniNavHost.kt   # routes and bottom bar
+│   ├── theme/              # colors (§2), brand gradient, Outfit typography, aksara FontFamily
+│   ├── components/         # shared by several screens: PageHeader, PhotoCard, EmptyImages, StatusBarIcons
+│   ├── home/  profile/     # HomeScreen, ProfileScreen
+│   ├── camera/             # CameraScreen, CameraViewModel, DetectionOverlay
+│   ├── capture/            # CapturePreviewScreen, CaptureRenderer (draws box + label on the photo)
+│   ├── gallery/            # GalleryScreen, PhotoScreen, GalleryImages (loads the photos)
+│   └── write/              # WriteScreen, WritingCanvas, Pen, WriteViewModel
+├── model/                  # plain data: Label, Detection, Box, GalleryImage, Rating, WriteResult
+├── data/                   # GalleryRepository (MediaStore load, save, delete), LabelStore, Labels (labels.csv)
+├── ml/                     # LiteRT: SsdDetector, ParseDetections, LetterRecognizer
+└── scoring/                # writing score: Similarity, Suku, Baselines, Letters, Lines, Rasterizer
 ```
+
+Rules:
+- Screens draw, ViewModels hold state and actions, and `data`, `ml` and `scoring` do the work.
+- `model`, `data`, `ml` and `scoring` never import from `ui`. `scoring` may use `ml`, not the other way round.
+- A composable used by one feature stays in that feature's folder; `ui/components/` is for shared ones.
+- No `utils` folder, DI framework, use-case classes, repository interfaces or extra modules.
+
+**Not done yet:** loading, saving and deleting photos still happen in composables (`GalleryImages`, `CapturePreviewScreen`, `PhotoScreen`), and `WriteViewModel` writes the debug recordings itself. Moving photo work into ViewModels is the next step.
 
 Assets (`mobile/app/src/main/assets/`):
 - `ssd_mobilenet_v2_384.tflite`, the old model copied unchanged (§3).
@@ -299,7 +303,7 @@ These keep SSD MobileNet V2 FPNLite and are allowed under constraint 1. The pipe
 ## 8. Rules for agents working on this
 - Read §1 constraints first. When a constraint blocks a simpler path, ask; don't work around it.
 - Check every new library version against §4 before adding it.
-- Keep it small: no DI framework, no extra layers or modules, no "for later" abstractions.
+- Keep it small: no DI framework, no layers beyond §5, no extra modules, no "for later" abstractions.
 - Unit-test the pure logic (labels, output parsing, coordinate mapping). Use one instrumented test for the real model.
 - Update this file when a phase finishes (tick its boxes, update "Status" at the top) and when you learn a fact that corrects it.
 - Don't push, force-push or rewrite history without the owner's explicit OK.

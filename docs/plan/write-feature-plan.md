@@ -43,18 +43,22 @@ Semua perbandingan memakai bitmap yang dirender dari data, **bukan tangkapan lay
 
 ## 4. Struktur kode
 
-Paket baru `com.algieba.njawani.write/`:
+Paket di bawah `com.algieba.njawani/` (susunan lengkap: `rewrite-plan.md` §5):
 
 | File | Isi |
 |---|---|
-| `Suku.kt` | Pembagian goresan ke suku, nilai suku dan kata. |
-| `Similarity.kt` | Penipisan, jumlah bagian, kecocokan satu suku, ambang. Tanpa dependensi Android. |
-| `Baselines.kt` | Patokan nilai per suku (dibuat oleh skrip). |
-| `Letters.kt` | Pengenal huruf dasar (LiteRT, `aksara_letters.tflite`) dan gambar masukannya. |
-| `Lines.kt` | Pemecahan suku dan baris, ukuran pita kanvas. |
-| `Rasterizer.kt` | Android: gambar tiap suku dari font. |
-| `WriteViewModel.kt` | Daftar goresan, urungkan, hapus, hasil nilai. |
-| `WriteScreen.kt` | Layar dua bagian, kanvas, bottom bar, dialog. |
+| `scoring/Suku.kt` | Pembagian goresan ke suku, nilai suku dan kata. |
+| `scoring/Similarity.kt` | Penipisan, jumlah bagian, kecocokan satu suku, ambang. Tanpa dependensi Android. |
+| `scoring/Baselines.kt` | Patokan nilai per suku (dibuat oleh skrip). |
+| `scoring/Letters.kt` | Gambar masukan pengenal huruf dan keputusan apakah hurufnya keliru. |
+| `scoring/Lines.kt` | Pemecahan suku dan baris, ukuran pita kanvas. |
+| `scoring/Rasterizer.kt` | Android: gambar tiap suku dari font. |
+| `ml/LetterRecognizer.kt` | Pengenal huruf dasar (LiteRT, `aksara_letters.tflite`). |
+| `model/WriteResult.kt` | `Rating` dan `WriteResult`. |
+| `ui/write/WriteViewModel.kt` | Daftar goresan, urungkan, hapus, hasil nilai. |
+| `ui/write/WriteScreen.kt` | Layar dua bagian, bottom bar, dialog. |
+| `ui/write/WritingCanvas.kt` | Kanvas dan pita panduan. |
+| `ui/write/Pen.kt` | Bentuk goresan pena yang meruncing. |
 
 Perubahan lain:
 - `NjawaniNavHost.kt`: rute `@Serializable data class Write(val latin: String, val aksara: String)`; tombol baru di dua layar preview.
