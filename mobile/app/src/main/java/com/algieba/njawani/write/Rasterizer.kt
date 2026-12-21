@@ -10,8 +10,8 @@ import androidx.core.graphics.createBitmap
 import com.algieba.njawani.R
 import kotlin.math.ceil
 
-/** Text size used to draw the reference. Only the stroke thickness relative to the glyph matters, not this. */
-private const val REFERENCE_TEXT_SIZE = 200f
+/** The reference is drawn at [REFERENCE_EM], the unit the scorer's tolerance is measured in. */
+private const val REFERENCE_TEXT_SIZE = REFERENCE_EM
 
 /** Each of the aksara [lines] drawn with the app's aksara font, as ink (one [Ink] per line). */
 fun renderReference(context: Context, lines: List<String>): List<Ink> = lines.map { renderLine(context, it) }

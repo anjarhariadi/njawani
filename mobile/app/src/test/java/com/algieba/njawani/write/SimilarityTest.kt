@@ -52,10 +52,28 @@ class SimilarityTest {
     }
 
     @Test
-    fun thinStrokeSurvivesShrinking() {
-        // A 1 px line on a big canvas must not vanish when scaled down to the grid.
-        val line = Ink(1000, 1000, BooleanArray(1000 * 1000) { it / 1000 == 500 && it % 1000 in 100..900 })
-        assertTrue(line.normalized().pixels.count { it } >= GRID_SIZE / 2)
+    fun thickAndThinPenScoreAlike() {
+        // Thinning removes the pen width, so a fat copy is as good as a thin one.
+        val thin = similarity(reference, draw(u, side = 100f, thick = 4f))
+        val fat = similarity(reference, draw(u, side = 100f, thick = 24f))
+        assertEquals(thin, fat, 0.05f)
+    }
+
+    @Test
+    fun thinningLeavesOnePixelWideLine() {
+        val bar = Ink(100, 40, BooleanArray(100 * 40) { it / 100 in 10..29 && it % 100 in 10..89 })
+        val line = bar.thinned()
+        assertTrue(line.pixels.count { it } in 40..90)
+        for (x in 30..70) assertEquals(1, (0 until 40).count { line[x, it] })
+    }
+
+    @Test
+    fun strayDotBarelyMatters() {
+        // The old bounding-box normalization rescaled everything when a dot landed far away.
+        val mine = draw(u, side = 100f, thick = 12f).let { ink ->
+            Ink(ink.width, ink.height, BooleanArray(ink.pixels.size) { i -> ink.pixels[i] || (i / ink.width in 250..255 && i % ink.width in 250..255) })
+        }
+        assertEquals(Rating.MIRIP, rate(similarity(reference, mine)))
     }
 
     @Test

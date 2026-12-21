@@ -2,7 +2,7 @@
 
 Rencana fitur baru di `mobile/`, terpisah dari `docs/rewrite-plan.md` (rewrite sudah selesai; ini pengembangan lanjutan). Ditulis agar agen di sesi baru bisa melanjutkan tanpa percakapan asli. Baca `rewrite-plan.md` §1 (batasan) dan §8 (aturan agen) lebih dulu; semuanya tetap berlaku.
 
-Status: **langkah 1–4 selesai, langkah 5 (penyetelan) baru dikerjakan dengan data simulasi; belum diuji dengan tulisan tangan sungguhan (2026-12-21).**
+Status: **langkah 1–4 selesai. Skor diganti (v2, §8) dan disetel pada 70 tulisan jari asli dari dua penulis; belum diuji dengan coretan yang benar-benar sembarangan (2026-12-21).**
 
 ---
 
@@ -32,12 +32,9 @@ Label untuk tombol:
 Semua perbandingan memakai bitmap yang dirender dari data, **bukan tangkapan layar**, sehingga hasilnya tidak bergantung ukuran layar.
 
 1. **Rasterisasi.** Referensi digambar dari font (`Paint` + `Typeface`, seperti `capture/CaptureRenderer.kt`). Goresan user digambar dari `Path`. Keduanya jadi bitmap hitam-putih.
-2. **Normalisasi.** Potong ke bounding box ink, lalu skala ke grid tetap (mulai dari 64×64). Posisi dan ukuran tulisan jadi tidak berpengaruh. **Rasio lebar-tinggi dijaga** (skala seragam, ditempatkan di tengah grid), supaya tulisan yang terlalu gepeng tetap dihukum.
-3. **Perbandingan toleran.** Dilate kedua grid beberapa piksel, lalu hitung:
-   - **recall:** persen ink referensi yang tertutup ink user;
-   - **precision:** persen ink user yang jatuh dekat referensi.
-   Skor = F-score keduanya.
-4. **Kategori.** Awal: Mirip ≥ 0,70; Lumayan ≥ 0,45; di bawahnya Kurang. Semua angka (ambang, ukuran grid, dilate, ketebalan) adalah **konstanta bernama** dan hanya tebakan awal.
+2. **Kerangka.** Keduanya ditipiskan menjadi garis 1 piksel (Zhang-Suen), sehingga tebal pena dan tebal glyph tidak berpengaruh.
+3. **Penyelarasan.** Referensi dirender pada ukuran font tetap (`REFERENCE_EM` = 50 px). Titik kerangka tulisan pengguna digeser dan diskalakan seragam ke referensi lewat titik pusat dan jari-jari girasi (sebaran) tinta, bukan kotak tinta, jadi titik nyasar atau sandhangan yang lebih besar hanya sedikit berpengaruh.
+4. **Jarak.** Rata-rata jarak dari tiap titik referensi ke titik tulisan terdekat (recall) dan sebaliknya (precision), masing-masing diubah menjadi `exp(-d / σ)` dengan `σ = SIGMA × em`. Skor = rata-rata harmonik keduanya. Karena toleransi diukur dalam em, toleransinya sama untuk setiap kata. Kategori: Mirip ≥ 0,36, Lumayan ≥ 0,30.
 5. **Kanvas kosong** langsung Kurang (tanpa menghitung).
 6. Urutan dan arah goresan diabaikan; hanya bentuk akhir yang dinilai.
 
@@ -88,17 +85,25 @@ Commit mengikuti gaya yang ada: `feat(mobile): …`. Jangan push tanpa izin pemi
 
 ## 8. Hasil penyetelan (2026-12-21, SM-A566B)
 
-Alur diperiksa di perangkat: Galeri → foto berlabel → "Belajar Menulis" → menulis → Nilai. Aksara lewat argumen rute tampil utuh; goresan dan titik tunggal tergambar. Satu kali tiga goresan adb pertama tidak tergambar (hanya titik di akhir), dan tidak terulang pada percobaan berikutnya; penyebabnya belum diketahui.
+Alur diperiksa di perangkat: Galeri → foto berlabel → "Belajar Menulis" → menulis → Nilai. Aksara lewat argumen rute tampil utuh; goresan dan titik tunggal tergambar.
 
-**Tidak ada tulisan tangan manusia dalam data ini.** Penyetelan memakai `androidTest/.../write/SimilarityTuningTest` (log tag `Tuning`): 40 kata dari `labels.csv`, dirender dengan font asli. "Penulis baik" = kata yang sama dibelokkan oleh warp acak halus (amplitudo 2,5 / 4 / 6 % dari ukuran kata) dan ditebalkan 1 px. "Kata salah" = pasangan kata berbeda (7 per kata). Jalankan dengan `./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.algieba.njawani.write.SimilarityTuningTest`. **Peringatan:** menjalankannya menghapus aplikasi dari ponsel, jadi label foto di `LabelStore` ikut hilang.
+**Perekam goresan (build debug saja):** setiap kali "Nilai" ditekan, `WriteViewModel` menyimpan goresan, ukuran kanvas, lebar pena, density, baris aksara, dan skor ke `files/strokes/<waktu>_<latin>.json`. Ambil dengan `adb exec-out run-as com.algieba.njawani tar c files/strokes | tar x`. Berkas hilang bila aplikasi di-uninstall (termasuk saat `connectedDebugAndroidTest`). Tulisan benar untuk satu kata dipakai juga sebagai "kata salah" bagi kata lain.
 
-Temuan:
-- **Versi awal (F-score toleran) tidak cukup membedakan.** Pada kata nyata, p10 penulis baik (amp 2,5 %) hanya 0,02–0,09 di atas p90–p99 kata salah, di semua kombinasi grid 64/128/192 dan toleransi 1–3. Kata-kata aksara itu padat, jadi tumpang tindih kebetulan tinggi.
-- **Koreksi peluang** (recall dan precision dikurangi tingkat tumpang tindih acak di dalam kotak yang direntang kedua gambar) menaikkan jarak itu menjadi ±0,2 dan membuat kanvas penuh bernilai 0. Ini yang dipakai sekarang.
-- **Konstanta akhir:** grid 64, `TOLERANCE = 2`, Mirip ≥ 0,80, Lumayan ≥ 0,62. Pada simulasi: penulis amp 2,5 % p10 = 0,82; amp 4 % p10 = 0,61; amp 6 % p10 = 0,40; kata salah p90 = 0,63, p99 = 0,79.
-- Pena: lebar penuh 6 dp (diturunkan dari 8 dp setelah dicoba di layar), ujung meruncing ke 20 % (`write/Pen.kt`, dipakai kanvas dan penilaian). Penyetelan di atas dilakukan sebelum pena meruncing dan tidak diulang. Setelah dinormalisasi ke grid 64, goresan pena dan glyph kira-kira sama tebal, jadi skeleton belum diperlukan.
+**Skor v1 (F-score piksel toleran pada grid 64, dikoreksi peluang) dibuang.** Disetel pada simulasi warp halus, yang ternyata terlalu mudah. Pada 57 tulisan jari asli (14 kata, satu penulis, semuanya salinan yang baik) skornya acak antar-kata: lima tulisan "jam" yang nyaris sama mendapat 0,07–0,60, median per kata berkisar 0,18 (jam) – 0,86 (tetikus). Penyebab: toleransi 2 piksel grid relatif terhadap ukuran kata, bukan ukuran aksara (kata panjang dinilai lebih longgar); normalisasi kotak tinta peka pada sandhangan dan titik nyasar; batas toleransi yang tajam.
+
+**Skor v2 (§3)**, dibandingkan pada data yang sama (port Python skor v1 cocok dengan skor di aplikasi, selisih rata-rata 0,005):
+
+| | v1 | v2 (σ = 0,09 em) |
+|---|---|---|
+| std median per kata | 0,191 | 0,034 |
+| AUC tulisan benar vs kata lain | 0,893 | 0,956 |
+| kata paling cocok = kata yang benar | 58 % | 74 % |
+
+Dicoba dan dibuang: penalti rasio lebar-tinggi (memperburuk; tulisan asli sering 1,5× lebih renggang dari font), pencarian geser/skala 81 kombinasi dan ICP (tidak menambah apa-apa). σ hanya menggeser angka; AUC sama untuk 0,06–0,12.
 
 **Belum selesai / risiko:**
-- Ambang hanyalah tebakan dari simulasi. Tulisan tangan jari sungguhan kemungkinan lebih jauh dari glyph daripada warp halus (amp 4–6 % sudah memberi Lumayan atau Kurang), jadi **uji dengan beberapa orang dan geser ambang dari log `WriteViewModel: score …`**.
-- Sekitar 10 % pasangan kata berbeda masih mendapat Lumayan, dan ±1 % mendapat Mirip (umumnya kata yang memang mirip bentuknya). Itu batas metode ini pada kata utuh.
-- Kata baru dari 25 kelas grosir belum ikut disimulasikan (belum ada di `labels.csv`).
+- **Penulis kedua** (13 tulisan): "cangkir" lengkap 0,43–0,47 (semua Mirip); "cangkir" tanpa sandhangan (hanya "ca ka") 0,29–0,36 (Lumayan/Kurang); "buku" yang baik 0,33–0,40, lebih rendah karena suku ditarik jauh lebih panjang dari font. Bobot recall lebih besar (F-beta, β 1,5–3) menurunkan tulisan tanpa sandhangan tetapi juga "buku" yang baik, dan AUC turun (0,952 → 0,939–0,947); tidak dipakai.
+- **Ambang Mirip ≥ 0,36, Lumayan ≥ 0,30** dari 70 tulisan ini (tulisan benar p10 ≈ 0,32, kata lain p90 = 0,34). Tulisan tanpa sandhangan tetap Lumayan, bukan Kurang: sandhangan hanya sebagian kecil tinta. Membuatnya Kurang butuh penilaian per aksara/sandhangan. Coretan yang benar-benar sembarangan belum direkam.
+- Pembedaan antar-kata masih tipis (kata pendek atau padat bisa mirip tulisan kata lain). Langkah berikutnya bila perlu: penilaian per aksara (§6).
+- Pemotongan baris di batas pita (pasangan dan sandhangan yang melewati garis ikut terpotong) belum diukur terpisah. Perbaikan murah: masukkan goresan utuh ke pita titik tengahnya.
+- Kata baru dari 25 kelas grosir belum ada di `labels.csv`.
