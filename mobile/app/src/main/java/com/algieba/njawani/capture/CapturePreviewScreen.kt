@@ -48,12 +48,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.algieba.njawani.R
 import com.algieba.njawani.detection.Label
-import com.algieba.njawani.ui.WhiteStatusBarIcons
+import com.algieba.njawani.ui.StatusBarIcons
 import kotlinx.coroutines.launch
 
 private const val TAG = "CapturePreview"
@@ -97,7 +96,7 @@ fun CapturePreviewScreen(
 
     BackHandler(onBack = onDiscard)
 
-    WhiteStatusBarIcons()
+    StatusBarIcons(dark = false)
     Column(modifier.fillMaxSize().background(Dark).systemBarsPadding()) {
         Text(
             stringResource(R.string.preview_title),
@@ -119,22 +118,18 @@ fun CapturePreviewScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val onSave = { if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() }
-            val label = capture.label
-            // Without a label there is nothing to practise, so Simpan takes the primary spot.
             Button(
-                onClick = { if (label != null) onWrite(label) else onSave() },
+                onClick = { onWrite(capture.label) },
                 enabled = !saving,
                 modifier = Modifier.weight(1f).height(56.dp),
                 contentPadding = PaddingValues(horizontal = 24.dp),
             ) {
-                Icon(if (label != null) rememberVectorPainter(Icons.Filled.Edit) else painterResource(R.drawable.ic_save), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                Text(stringResource(if (label != null) R.string.write_start else R.string.preview_save))
+                Text(stringResource(R.string.write_start))
             }
-            if (label != null) {
-                FilledTonalIconButton(onClick = onSave, enabled = !saving, modifier = Modifier.size(56.dp)) {
-                    Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.preview_save), modifier = Modifier.size(28.dp))
-                }
+            FilledTonalIconButton(onClick = onSave, enabled = !saving, modifier = Modifier.size(56.dp)) {
+                Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.preview_save), modifier = Modifier.size(28.dp))
             }
             FilledTonalIconButton(onClick = onDiscard, enabled = !saving, modifier = Modifier.size(56.dp)) {
                 Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.preview_discard), modifier = Modifier.size(28.dp))

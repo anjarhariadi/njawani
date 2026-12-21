@@ -54,15 +54,15 @@ const val HANACARAKA = "ꦲꦤꦕꦫꦏ"
 
 const val NJAWANI = "ꦚ꧀ꦗꦮꦤꦶ"
 
-/** Makes the status bar icons white while a dark screen is shown, and restores them on leaving. */
+/** Makes the status bar icons [dark] or white while this screen is shown, and restores them on leaving. */
 @Composable
-fun WhiteStatusBarIcons() {
+fun StatusBarIcons(dark: Boolean) {
     val view = LocalView.current
     val window = LocalActivity.current?.window
-    DisposableEffect(window) {
+    DisposableEffect(window, dark) {
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val wasLight = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightStatusBars = dark
         onDispose { if (wasLight != null) controller.isAppearanceLightStatusBars = wasLight }
     }
 }
@@ -107,22 +107,20 @@ fun PhotoCard(image: GalleryImage, modifier: Modifier = Modifier, onClick: () ->
         Column {
             AsyncImage(
                 model = image.uri,
-                contentDescription = image.latin,
+                contentDescription = image.label?.latin,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(150.dp),
             )
-            if (image.aksara != null || image.latin != null) {
+            image.label?.let { label ->
                 Column(Modifier.padding(14.dp)) {
                     // No line limit: a long aksara name wraps instead of being cut off.
-                    image.aksara?.let { Text(it, fontFamily = AksaraFontFamily, fontSize = 24.sp) }
-                    image.latin?.let {
-                        Text(
-                            it.replaceFirstChar { c -> c.uppercase() },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
+                    Text(label.aksara, fontFamily = AksaraFontFamily, fontSize = 24.sp)
+                    Text(
+                        label.latin.replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
                 }
             }
         }

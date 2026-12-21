@@ -13,9 +13,9 @@ import com.algieba.njawani.detection.Label
 private fun prefs(context: Context) = context.getSharedPreferences("image_labels", Context.MODE_PRIVATE)
 
 fun saveLabel(context: Context, uri: Uri, label: Label) =
-    prefs(context).edit { putString(ContentUris.parseId(uri).toString(), formatDescription(label.latin, label.aksara)) }
+    prefs(context).edit { putString(ContentUris.parseId(uri).toString(), formatDescription(label)) }
 
 fun removeLabel(context: Context, uri: Uri) = prefs(context).edit { remove(ContentUris.parseId(uri).toString()) }
 
-/** The saved description for the image with MediaStore [id], or null. */
-fun savedLabel(context: Context, id: Long): String? = prefs(context).getString(id.toString(), null)
+/** The saved label of the image with MediaStore [id], or null. */
+fun savedLabel(context: Context, id: Long): Label? = parseDescription(prefs(context).getString(id.toString(), null))

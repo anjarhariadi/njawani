@@ -24,10 +24,10 @@ fun clusters(text: String): List<String> {
 
 private const val PANGKON = '꧀'
 
-/** Aksara has no spaces, so long words are cut into as few, evenly long lines as [maxPerLine] allows. */
-fun breakIntoLines(text: String, maxPerLine: Int = MAX_PER_LINE): List<String> {
+/** Aksara has no spaces, so long words are cut into as few, evenly long lines as [MAX_PER_LINE] allows. */
+fun breakIntoLines(text: String): List<String> {
     val total = text.length
-    val count = ceil(total.toFloat() / maxPerLine).toInt()
+    val count = ceil(total.toFloat() / MAX_PER_LINE).toInt()
     if (count <= 1) return listOf(text)
     val lines = mutableListOf<StringBuilder>()
     var line = StringBuilder()

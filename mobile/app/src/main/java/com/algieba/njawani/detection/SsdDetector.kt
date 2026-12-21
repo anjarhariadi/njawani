@@ -22,10 +22,9 @@ const val MODEL_ASSET = "ssd_mobilenet_v2_384.tflite"
 class SsdDetector(
     context: Context,
     private val labels: List<Label>,
-    modelAsset: String = MODEL_ASSET,
 ) : Closeable {
     private val interpreter = Interpreter(
-        FileUtil.loadMappedFile(context, modelAsset),
+        FileUtil.loadMappedFile(context, MODEL_ASSET),
         // 2, 4 and 6 threads ran equally fast on the test phone (~106 ms), so use the fewest.
         Interpreter.Options().setNumThreads(2),
     ).apply { allocateTensors() }

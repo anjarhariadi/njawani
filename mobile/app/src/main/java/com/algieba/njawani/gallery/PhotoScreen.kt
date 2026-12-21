@@ -53,7 +53,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.algieba.njawani.R
-import com.algieba.njawani.ui.WhiteStatusBarIcons
+import com.algieba.njawani.detection.Label
+import com.algieba.njawani.ui.StatusBarIcons
 
 /** Full-screen view of one saved image, with a confirmed delete. [onDone] is called once it's gone. */
 @Composable
@@ -61,12 +62,12 @@ fun PhotoScreen(
     uri: Uri,
     onBack: () -> Unit,
     onDone: () -> Unit,
-    onWrite: (latin: String, aksara: String) -> Unit,
+    onWrite: (Label) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     // Images saved before labels were kept have none, so they can't be practised.
-    val label = remember(uri) { parseDescription(savedLabel(context, ContentUris.parseId(uri))) }
+    val label = remember(uri) { savedLabel(context, ContentUris.parseId(uri)) }
     var confirming by remember { mutableStateOf(false) }
 
     // The system's own confirmation, for images this install no longer owns.
@@ -88,7 +89,7 @@ fun PhotoScreen(
         }
     }
 
-    WhiteStatusBarIcons()
+    StatusBarIcons(dark = false)
     Box(modifier.fillMaxSize().background(Dark).systemBarsPadding()) {
         AsyncImage(
             model = uri,
@@ -108,11 +109,9 @@ fun PhotoScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val (latin, aksara) = label
-            val hasLabel = latin != null && aksara != null
-            if (hasLabel) {
+            if (label != null) {
                 Button(
-                    onClick = { onWrite(latin!!, aksara!!) },
+                    onClick = { onWrite(label) },
                     modifier = Modifier.weight(1f).height(56.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp),
                 ) {

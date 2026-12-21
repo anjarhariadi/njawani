@@ -6,9 +6,9 @@ import org.junit.Test
 
 class DetectionTest {
     private val labels = listOf(
-        Label(0, "manungsa", "ꦩꦤꦸꦁꦱ"),
-        Label(1, "sepeda", "ꦱꦼꦥꦺꦣ"),
-        Label(2, "???", "???"),
+        Label("manungsa", "ꦩꦤꦸꦁꦱ"),
+        Label("sepeda", "ꦱꦼꦥꦺꦣ"),
+        Label("???", "???"),
     )
 
     private fun parse(scores: FloatArray, classes: FloatArray, count: Int = scores.size) =

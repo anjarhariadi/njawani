@@ -35,7 +35,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,13 +55,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.algieba.njawani.R
 import com.algieba.njawani.detection.Detection
+import com.algieba.njawani.ui.StatusBarIcons
 import com.algieba.njawani.ui.theme.AksaraFontFamily
 
 @Composable
@@ -111,13 +110,7 @@ private fun CameraContent(modifier: Modifier, viewModel: CameraViewModel = viewM
 
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Portrait: white icons on the orange top bar. Landscape: dark icons, since the right side is the light panel.
-    val window = LocalActivity.current?.window
-    DisposableEffect(window, landscape) {
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        val wasLight = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = landscape
-        onDispose { if (wasLight != null) controller.isAppearanceLightStatusBars = wasLight }
-    }
+    StatusBarIcons(dark = landscape)
 
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
     val result by viewModel.result.collectAsStateWithLifecycle()

@@ -135,7 +135,7 @@ fun NjawaniNavHost() {
         composable<Photo> { entry ->
             PhotoScreen(entry.toRoute<Photo>().uri.toUri(), onBack = { nav.popBackStack() },
                 onDone = { nav.popBackStack() },
-                onWrite = { latin, aksara -> nav.navigate(Write(latin, aksara)) },
+                onWrite = { nav.navigate(Write(it.latin, it.aksara)) },
             )
         }
         composable<Write> { entry ->

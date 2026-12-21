@@ -31,8 +31,7 @@ suspend fun loadGalleryImages(context: Context): List<GalleryImage> = withContex
             buildList {
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(0)
-                    val (latin, aksara) = parseDescription(savedLabel(context, id))
-                    add(GalleryImage(ContentUris.withAppendedId(collection, id), latin, aksara))
+                    add(GalleryImage(ContentUris.withAppendedId(collection, id), savedLabel(context, id)))
                 }
             }
         } ?: emptyList()

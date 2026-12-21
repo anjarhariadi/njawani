@@ -23,7 +23,7 @@ private const val FOLDER = "Njawani"
  * [label], the detected object, is remembered with [saveLabel] for the cards.
  * On API 24–28 this needs WRITE_EXTERNAL_STORAGE granted; on 29+ it needs nothing.
  */
-suspend fun saveToGallery(context: Context, bitmap: Bitmap, label: Label? = null): Uri = withContext(Dispatchers.IO) {
+suspend fun saveToGallery(context: Context, bitmap: Bitmap, label: Label): Uri = withContext(Dispatchers.IO) {
     val resolver = context.contentResolver
     val name = "Njawani_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".jpg"
     val values = ContentValues().apply {
@@ -48,7 +48,7 @@ suspend fun saveToGallery(context: Context, bitmap: Bitmap, label: Label? = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         }
-        if (label != null) saveLabel(context, uri, label)
+        saveLabel(context, uri, label)
         uri
     } catch (e: Exception) {
         resolver.delete(uri, null, null) // don't leave a broken entry behind

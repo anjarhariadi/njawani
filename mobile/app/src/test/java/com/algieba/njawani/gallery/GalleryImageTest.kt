@@ -1,21 +1,22 @@
 package com.algieba.njawani.gallery
 
+import com.algieba.njawani.detection.Label
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GalleryImageTest {
     @Test fun roundTrip() {
-        assertEquals("sepeda" to "ꦱꦼꦥꦺꦣ", parseDescription(formatDescription("sepeda", "ꦱꦼꦥꦺꦣ")))
+        val label = Label("sepeda", "ꦱꦼꦥꦺꦣ")
+        assertEquals(label, parseDescription(formatDescription(label)))
     }
 
-    @Test fun missingOrBlankDescription() {
-        assertEquals(null to null, parseDescription(null))
-        assertEquals(null to null, parseDescription(""))
+    /** Photos already on users' phones have their label stored this way. */
+    @Test fun readsStoredFormat() {
+        assertEquals(Label("sepeda", "ꦱꦼꦥꦺꦣ"), parseDescription("sepeda|ꦱꦼꦥꦺꦣ"))
     }
 
-    @Test fun latinOnlyOrEdited() {
-        assertEquals("sepeda" to null, parseDescription("sepeda"))
-        assertEquals("sepeda" to null, parseDescription("sepeda|"))
-        assertEquals("a" to "b|c", parseDescription(" a | b|c"))
+    @Test fun missingOrIncomplete() {
+        for (text in listOf(null, "", "sepeda", "sepeda|", "|ꦱꦼꦥꦺꦣ")) assertNull(parseDescription(text))
     }
 }

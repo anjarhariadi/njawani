@@ -17,11 +17,10 @@ import com.algieba.njawani.ui.theme.Red
  * (the same look as the live overlay). The normalized box maps straight onto the photo,
  * since the analysis frame and the photo show the same 4:3 field of view.
  */
-fun renderCapture(context: Context, photo: Bitmap, detection: Detection?): Bitmap {
+fun renderCapture(context: Context, photo: Bitmap, detection: Detection): Bitmap {
     val out = createBitmap(photo.width, photo.height)
     val canvas = Canvas(out)
     canvas.drawBitmap(photo, 0f, 0f, null)
-    if (detection == null) return out
 
     val w = out.width.toFloat()
     val h = out.height.toFloat()

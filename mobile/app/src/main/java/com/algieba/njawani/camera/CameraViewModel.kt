@@ -105,7 +105,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                     val upright = if (degrees == 0) raw else Bitmap.createBitmap(
                         raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(degrees.toFloat()) }, true,
                     )
-                    _captured.value = Capture(renderCapture(getApplication(), upright, detection), detection?.label)
+                    _captured.value = Capture(renderCapture(getApplication(), upright, detection), detection.label)
                 } catch (e: Exception) {
                     Log.e(TAG, "capture failed", e)
                 } finally {
@@ -169,5 +169,5 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     }
 }
 
-/** A captured photo (box and label drawn on it) and what was detected in it, if anything. */
-class Capture(val photo: Bitmap, val label: Label?)
+/** A captured photo (box and label drawn on it) and what was detected in it. */
+class Capture(val photo: Bitmap, val label: Label)
