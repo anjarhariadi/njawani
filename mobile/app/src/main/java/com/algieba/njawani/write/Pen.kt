@@ -3,7 +3,6 @@ package com.algieba.njawani.write
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.ceil
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
 
 // Looks only; tune by eye. The ends narrow like a brush stroke, closer to the aksara font.
