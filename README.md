@@ -17,7 +17,7 @@ Javanese script is a traditional script in Indonesia that is used to write on va
 | `mobile.old/` | The original thesis app (Java, XML, OpenCV). Read-only reference; it no longer builds |
 | `training/` | Colab notebook that exported the model |
 | `landing-page/` | Placeholder for a future website |
-| `docs/` | Rewrite plan |
+| `docs/` | Plans (`plan/`) and experiment reports (`experiment-report/`) |
 
 ### Development Tools
 | Purpose | tool(s) |

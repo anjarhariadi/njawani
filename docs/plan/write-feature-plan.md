@@ -1,6 +1,6 @@
 # Rencana fitur: Belajar Menulis Aksara
 
-Rencana fitur baru di `mobile/`, terpisah dari `docs/rewrite-plan.md` (rewrite sudah selesai; ini pengembangan lanjutan). Ditulis agar agen di sesi baru bisa melanjutkan tanpa percakapan asli. Baca `rewrite-plan.md` §1 (batasan) dan §8 (aturan agen) lebih dulu; semuanya tetap berlaku.
+Rencana fitur baru di `mobile/`, terpisah dari `docs/plan/rewrite-plan.md` (rewrite sudah selesai; ini pengembangan lanjutan). Ditulis agar agen di sesi baru bisa melanjutkan tanpa percakapan asli. Baca `rewrite-plan.md` §1 (batasan) dan §8 (aturan agen) lebih dulu; semuanya tetap berlaku.
 
 Status: **langkah 1–4 selesai. Skor diganti (v2, §8) dan disetel pada 70 tulisan jari asli dari dua penulis; belum diuji dengan coretan yang benar-benar sembarangan (2026-12-21).**
 

@@ -25,7 +25,7 @@ The original app (`mobile.old/`) was the owner's undergraduate thesis (paper: ht
 njawani/
 ├── README.md            # still describes the old app; update in Phase 6
 ├── .gitignore           # ignores .idea/ everywhere
-├── docs/rewrite-plan.md # this file
+├── docs/plan/rewrite-plan.md # this file; feature plans also in docs/plan/, experiment reports in docs/experiment-report/
 ├── landing-page/        # placeholder (.gitkeep) for a future website; out of scope here
 ├── training/            # copy of the owner's Google Colab notebook that exported the model (see §3)
 ├── mobile/              # NEW app (Kotlin + Compose); all rewrite work happens here

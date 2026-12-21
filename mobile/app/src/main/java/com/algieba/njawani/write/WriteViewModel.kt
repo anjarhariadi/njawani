@@ -86,7 +86,7 @@ class WriteViewModel : ViewModel() {
 
 /**
  * Debug builds only: keeps every rated drawing as JSON in `files/strokes/`, to tune the scorer on
- * real handwriting (docs/write-feature-plan.md §8). Fetch with
+ * real handwriting (docs/plan/write-feature-plan.md §8). Fetch with
  * `adb exec-out run-as com.algieba.njawani tar c files/strokes | tar x`.
  */
 private fun saveSample(

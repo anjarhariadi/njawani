@@ -5,7 +5,7 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sqrt
 
-// Tuned on 87 real finger-written samples (15 words, two writers; docs/write-feature-plan.md §8).
+// Tuned on 87 real finger-written samples (15 words, two writers; docs/plan/write-feature-plan.md §8).
 /** Font size the reference is rendered at, in pixels: the unit [SIGMA] is measured in. */
 const val REFERENCE_EM = 50f
 
