@@ -47,14 +47,17 @@ fun breakIntoLines(text: String, maxPerLine: Int = MAX_PER_LINE): List<String> {
     return lines.map { it.toString() }
 }
 
-/** The canvas always has room for at least this many guide bands, so a one-line word isn't written huge. */
+/** One guide band is this fraction (1/n) of the space for the canvas, unless there are more lines than that. */
 const val MIN_BANDS = 3
 
 /** Height of the upper and lower sub-rows (marks and pasangan) relative to the middle one, which is 1. */
 const val MARK_ROW = 0.8f
 
+/** How much of the available height the canvas takes: one band per line, so it grows with the word. */
+fun canvasFraction(lines: Int) = lines.toFloat() / max(lines, MIN_BANDS)
+
 /** Height of one guide band (a line: marks row, aksara row, pasangan row) on a canvas [canvasHeight] tall. */
-fun bandHeight(canvasHeight: Float, lines: Int) = canvasHeight / max(lines, MIN_BANDS)
+fun bandHeight(canvasHeight: Float, lines: Int) = canvasHeight / lines
 
 /** The middle (aksara) sub-row of a band of [bandHeight] starting at [top]: top and bottom y. */
 fun middleRow(top: Float, bandHeight: Float): ClosedFloatingPointRange<Float> {

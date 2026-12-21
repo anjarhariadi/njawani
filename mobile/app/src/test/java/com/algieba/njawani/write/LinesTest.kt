@@ -58,9 +58,10 @@ class LinesTest {
     }
 
     @Test
-    fun guideBandsKeepAtLeastThreeRowsAndMarkRowsAreNarrower() {
-        assertEquals(100f, bandHeight(300f, 1), 0f)
-        assertEquals(75f, bandHeight(300f, 4), 0f)
+    fun canvasGrowsWithTheLinesAndMarkRowsAreNarrower() {
+        // A band keeps its height for 1 to 3 lines; more lines share the whole space.
+        for (lines in 1..3) assertEquals(100f, bandHeight(300f * canvasFraction(lines), lines), 1e-4f)
+        assertEquals(75f, bandHeight(300f * canvasFraction(4), 4), 1e-4f)
         val row = middleRow(100f, 100f)
         assertTrue(row.start - 100f < row.endInclusive - row.start) // upper sub-row < middle
         assertEquals(100f + 100f - row.endInclusive, row.start - 100f, 1e-4f) // symmetric

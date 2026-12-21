@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -109,40 +111,41 @@ fun WriteScreen(
         }
 
         // Drawing canvas
-        Canvas(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(16.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(24.dp))
-                .background(Color.White)
-                .onSizeChanged(viewModel::onCanvasSize)
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        down.consume()
-                        viewModel.startStroke(down.position)
-                        drag(down.id) { change ->
-                            viewModel.extendStroke(change.position)
-                            change.consume()
+        Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(canvasFraction(lines.size))
+                    .clip(RoundedCornerShape(24.dp))
+                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(24.dp))
+                    .background(Color.White)
+                    .onSizeChanged(viewModel::onCanvasSize)
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            down.consume()
+                            viewModel.startStroke(down.position)
+                            drag(down.id) { change ->
+                                viewModel.extendStroke(change.position)
+                                change.consume()
+                            }
                         }
+                    },
+            ) {
+                // Guide: the tinted row is where the aksara go, the white rows above and below are for marks and pasangan.
+                val band = bandHeight(size.height, lines.size)
+                for (i in lines.indices) {
+                    val row = middleRow(i * band, band)
+                    drawRect(guide, Offset(0f, row.start), Size(size.width, row.endInclusive - row.start))
+                    if (i > 0) drawLine(divider, Offset(0f, i * band), Offset(size.width, i * band), strokeWidth = 1.dp.toPx())
+                }
+                for (points in viewModel.strokes) {
+                    val segments = taperedSegments(points, penPx)
+                    if (segments.isEmpty()) {
+                        drawCircle(PenColor, radius = penPx / 2, center = points[0])
+                    } else {
+                        for (seg in segments) drawLine(PenColor, seg.from, seg.to, seg.width, StrokeCap.Round)
                     }
-                },
-        ) {
-            // Guide: the tinted row is where the aksara go, the white rows above and below are for marks and pasangan.
-            val band = bandHeight(size.height, lines.size)
-            for (i in lines.indices) {
-                val row = middleRow(i * band, band)
-                drawRect(guide, Offset(0f, row.start), Size(size.width, row.endInclusive - row.start))
-                if (i > 0) drawLine(divider, Offset(0f, i * band), Offset(size.width, i * band), strokeWidth = 1.dp.toPx())
-            }
-            for (points in viewModel.strokes) {
-                val segments = taperedSegments(points, penPx)
-                if (segments.isEmpty()) {
-                    drawCircle(PenColor, radius = penPx / 2, center = points[0])
-                } else {
-                    for (seg in segments) drawLine(PenColor, seg.from, seg.to, seg.width, StrokeCap.Round)
                 }
             }
         }
