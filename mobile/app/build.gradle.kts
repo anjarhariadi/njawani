@@ -43,6 +43,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Phones only: x86 is for emulators, which use the debug build.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -56,6 +58,9 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    packaging {
+        jniLibs.useLegacyPackaging = true // compressed in the APK, which is downloaded directly rather than from Play
     }
     androidResources {
         noCompress += "tflite" // so the model can be memory-mapped
