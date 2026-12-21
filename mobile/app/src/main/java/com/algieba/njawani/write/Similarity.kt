@@ -5,7 +5,7 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sqrt
 
-// Tuned on 70 real finger-written samples (15 words, two writers; docs/write-feature-plan.md §8).
+// Tuned on 87 real finger-written samples (15 words, two writers; docs/write-feature-plan.md §8).
 /** Font size the reference is rendered at, in pixels: the unit [SIGMA] is measured in. */
 const val REFERENCE_EM = 50f
 
@@ -19,7 +19,7 @@ const val SIGMA = 0.09f
  */
 const val PIECE_PENALTY = 0.02f
 
-const val MIRIP_MIN = 0.36f
+const val MIRIP_MIN = 0.40f
 const val LUMAYAN_MIN = 0.30f
 
 enum class Rating { MIRIP, LUMAYAN, KURANG }
