@@ -70,11 +70,32 @@ class SimilarityTest {
     @Test
     fun strayDotBarelyMatters() {
         // The old bounding-box normalization rescaled everything when a dot landed far away.
-        val mine = draw(u, side = 100f, thick = 12f).let { ink ->
-            Ink(ink.width, ink.height, BooleanArray(ink.pixels.size) { i -> ink.pixels[i] || (i / ink.width in 250..255 && i % ink.width in 250..255) })
-        }
+        val mine = withDot(draw(u, side = 100f, thick = 12f))
         assertEquals(Rating.MIRIP, rate(similarity(reference, mine)))
     }
+
+    @Test
+    fun eachExtraOrMissingPieceCostsThePenalty() {
+        val dotted = withDot(reference)
+        assertEquals(2, dotted.pieces())
+        assertEquals(1f, similarity(dotted, dotted), 1e-6f) // same pieces: no penalty
+        assertTrue(similarity(reference, dotted) <= 1f - PIECE_PENALTY) // one extra
+        assertTrue(similarity(dotted, reference) <= 1f - PIECE_PENALTY) // one missing
+        assertTrue(similarity(reference, withDot(dotted, 270)) <= 1f - 2 * PIECE_PENALTY)
+    }
+
+    @Test
+    fun piecesCountsSeparateShapes() {
+        assertEquals(0, Ink(10, 10, BooleanArray(100)).pieces())
+        assertEquals(1, reference.pieces())
+        // Diagonal neighbours are one piece.
+        assertEquals(1, Ink(3, 3, BooleanArray(9) { it == 0 || it == 4 || it == 8 }).pieces())
+        assertEquals(2, Ink(3, 1, booleanArrayOf(true, false, true)).pieces())
+    }
+
+    private fun withDot(ink: Ink, at: Int = 250) = Ink(ink.width, ink.height, BooleanArray(ink.pixels.size) { i ->
+        ink.pixels[i] || (i / ink.width in at..at + 5 && i % ink.width in at..at + 5)
+    })
 
     @Test
     fun ratingThresholds() {

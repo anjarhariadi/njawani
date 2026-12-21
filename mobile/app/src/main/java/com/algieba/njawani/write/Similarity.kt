@@ -1,5 +1,6 @@
 package com.algieba.njawani.write
 
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -10,6 +11,13 @@ const val REFERENCE_EM = 50f
 
 /** How far a stroke may stray before it counts much less, as a fraction of the font size (em). */
 const val SIGMA = 0.09f
+
+/**
+ * Score taken off for each separate piece of ink more or fewer than the reference has. Aksara are
+ * built from distinct shapes: this catches missing sandhangan, and teaches not to lift the pen
+ * where the letter is one stroke.
+ */
+const val PIECE_PENALTY = 0.02f
 
 const val MIRIP_MIN = 0.36f
 const val LUMAYAN_MIN = 0.30f
@@ -55,6 +63,28 @@ fun Ink.thinned(): Ink {
     return Ink(width, height, px)
 }
 
+/** Number of separate pieces of ink (pixels touching, diagonals included). */
+fun Ink.pieces(): Int {
+    val seen = BooleanArray(pixels.size)
+    val stack = ArrayDeque<Int>()
+    var count = 0
+    for (start in pixels.indices) {
+        if (!pixels[start] || seen[start]) continue
+        count++
+        seen[start] = true
+        stack.addLast(start)
+        while (stack.isNotEmpty()) {
+            val i = stack.removeLast()
+            val x = i % width; val y = i / width
+            for (dy in -1..1) for (dx in -1..1) {
+                val j = (y + dy) * width + x + dx
+                if (this[x + dx, y + dy] && !seen[j]) { seen[j] = true; stack.addLast(j) }
+            }
+        }
+    }
+    return count
+}
+
 /** Ink pixel centres as x, y pairs. */
 private fun Ink.points(): FloatArray {
     val out = FloatArray(2 * pixels.count { it })
@@ -95,6 +125,7 @@ private fun meanNearest(from: FloatArray, to: FloatArray): Float {
  * to lines, the drawing is moved and scaled onto the reference by its centre and spread (so its
  * size, place and stray marks matter little), then compared by the mean distance from each line to
  * the other, in both directions. Distances are in em, so the tolerance is the same for every word.
+ * Each piece of ink more or fewer than the reference costs [PIECE_PENALTY].
  * Either may be empty (then 0). Order and direction of strokes are ignored.
  */
 fun similarity(reference: Ink, drawing: Ink, sigma: Float = SIGMA * REFERENCE_EM): Float {
@@ -111,7 +142,8 @@ fun similarity(reference: Ink, drawing: Ink, sigma: Float = SIGMA * REFERENCE_EM
     }
     val recall = exp(-meanNearest(ref, user) / sigma)
     val precision = exp(-meanNearest(user, ref) / sigma)
-    return 2 * recall * precision / (recall + precision)
+    val shape = 2 * recall * precision / (recall + precision)
+    return (shape - PIECE_PENALTY * abs(reference.pieces() - drawing.pieces())).coerceAtLeast(0f)
 }
 
 fun rate(score: Float) = when {
