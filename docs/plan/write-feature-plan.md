@@ -2,7 +2,7 @@
 
 Rencana fitur baru di `mobile/`, terpisah dari `docs/plan/rewrite-plan.md` (rewrite sudah selesai; ini pengembangan lanjutan). Ditulis agar agen di sesi baru bisa melanjutkan tanpa percakapan asli. Baca `rewrite-plan.md` §1 (batasan) dan §8 (aturan agen) lebih dulu; semuanya tetap berlaku.
 
-Status: **langkah 1–4 selesai. Skor diganti (v2, §8) dan disetel pada 70 tulisan jari asli dari dua penulis; belum diuji dengan coretan yang benar-benar sembarangan (2026-12-21).**
+Status: **langkah 1–4 selesai. Skor v3 menilai per suku (§9) dan CNN memeriksa huruf dasarnya (§10); CNN belum dicoba di perangkat (2026-12-21).**
 
 ---
 
@@ -24,19 +24,22 @@ Label untuk tombol:
 ## 2. Keputusan pemilik (2026-12-20)
 
 1. **Penilaian geometris, tanpa CNN** untuk versi pertama. Alasan: tidak ada data latih tulisan tangan aksara; embedding pretrained (dilatih pada foto) tidak stabil untuk goresan tipis; referensi bisa dirender persis dari font; model baru berarti jalur preprocessing dan pengujian baru. CNN similarity tetap mungkin sebagai tambahan skripsi (rewrite-plan Phase 7) bila kelak ada dataset, tetapi **harus minta izin pemilik dulu** (batasan §1.1).
-2. **Nilai kata utuh**, bukan per aksara. Nama benda sering terdiri dari beberapa aksara (sandhangan, pasangan), tetapi versi pertama menilai seluruh kata sekaligus.
+2. (Diganti 2026-12-21: pemilik memilih penilaian per suku, §9.) **Nilai kata utuh**, bukan per aksara. Nama benda sering terdiri dari beberapa aksara (sandhangan, pasangan), tetapi versi pertama menilai seluruh kata sekaligus.
 3. Pemilik menerima bahwa **ketebalan goresan dan jari-jari dilate perlu disetel** (lihat §6).
 
 ## 3. Algoritma penilaian
 
 Semua perbandingan memakai bitmap yang dirender dari data, **bukan tangkapan layar**, sehingga hasilnya tidak bergantung ukuran layar.
 
-1. **Rasterisasi.** Referensi digambar dari font (`Paint` + `Typeface`, seperti `capture/CaptureRenderer.kt`). Goresan user digambar dari `Path`. Keduanya jadi bitmap hitam-putih.
-2. **Kerangka.** Keduanya ditipiskan menjadi garis 1 piksel (Zhang-Suen), sehingga tebal pena dan tebal glyph tidak berpengaruh.
-3. **Penyelarasan.** Referensi dirender pada ukuran font tetap (`REFERENCE_EM` = 50 px). Titik kerangka tulisan pengguna digeser dan diskalakan seragam ke referensi lewat titik pusat dan jari-jari girasi (sebaran) tinta, bukan kotak tinta, jadi titik nyasar atau sandhangan yang lebih besar hanya sedikit berpengaruh.
-4. **Jarak.** Rata-rata jarak dari tiap titik referensi ke titik tulisan terdekat (recall) dan sebaliknya (precision), masing-masing diubah menjadi `exp(-d / σ)` dengan `σ = SIGMA × em`. Skor = rata-rata harmonik keduanya. Karena toleransi diukur dalam em, toleransinya sama untuk setiap kata. Lalu dikurangi `PIECE_PENALTY` (0,02) untuk tiap bagian tinta terpisah yang lebih atau kurang dari referensi. Kategori: Mirip ≥ 0,40, Lumayan ≥ 0,30.
-5. **Kanvas kosong** langsung Kurang (tanpa menghitung).
-6. Urutan dan arah goresan diabaikan; hanya bentuk akhir yang dinilai.
+1. **Referensi.** Teks dipecah per suku (`clusters()`: aksara dengan sandhangan dan pasangannya). Tiap suku dirender dari font pada `REFERENCE_EM` = 50 px, lalu ditipiskan menjadi garis 1 piksel (Zhang-Suen).
+2. **Goresan.** Titik goresan dipakai langsung sebagai garis (tidak dirender), dengan jarak antartitik seperempat lebar pena. Tiap goresan masuk ke pita baris tempat titik tengahnya berada.
+3. **Pemisahan suku.** Dalam satu baris, goresan diurutkan dari kiri ke kanan lalu dibagi ke suku yang sudah diketahui dengan total kecocokan tertinggi (*dynamic programming*). Putaran kedua memakai ukuran tulisan baris itu, supaya sandhangan tunggal tidak dianggap aksara.
+4. **Bentuk.** Goresan suku disejajarkan lewat titik pusat dan sebarannya. Nilai = `exp(-jarak / 0,12 em)` dua arah (rata-rata harmonik) × kesejajaran arah garis.
+5. **Jumlah bagian.** Nilai suku dipotong 10 % untuk tiap bagian yang lebih atau kurang dari referensi.
+6. **Patokan.** Nilai suku dibagi nilai lazim tulisan rapi suku itu (`Baselines.kt`); suku tanpa rekaman memakai patokan umum 0,345.
+7. **Nilai kata** = rata-rata dari rerata suku dan suku terburuk. Mirip ≥ 0,80, Lumayan ≥ 0,60. Bila bukan Mirip, dialog menampilkan suku yang nilainya di bawah 0,80.
+8. **Huruf dasar** diperiksa CNN (§10): huruf yang keliru membatasi nilai suku ke 0,4, kata tidak bisa Mirip, dan dialog menyebutnya terpisah.
+9. Kanvas kosong mendapat Kurang. Urutan dan arah goresan diabaikan.
 
 ## 4. Struktur kode
 
@@ -44,8 +47,12 @@ Paket baru `com.algieba.njawani.write/`:
 
 | File | Isi |
 |---|---|
-| `Similarity.kt` | Fungsi murni di atas grid `BooleanArray`: normalisasi, dilate, F-score, kategori. **Tanpa dependensi Android**, agar bisa diuji unit. |
-| `Rasterizer.kt` | Android: gambar font dan `Path` ke bitmap, lalu ke grid. |
+| `Suku.kt` | Pembagian goresan ke suku, nilai suku dan kata. |
+| `Similarity.kt` | Penipisan, jumlah bagian, kecocokan satu suku, ambang. Tanpa dependensi Android. |
+| `Baselines.kt` | Patokan nilai per suku (dibuat oleh skrip). |
+| `Letters.kt` | Pengenal huruf dasar (LiteRT, `aksara_letters.tflite`) dan gambar masukannya. |
+| `Lines.kt` | Pemecahan suku dan baris, ukuran pita kanvas. |
+| `Rasterizer.kt` | Android: gambar tiap suku dari font. |
 | `WriteViewModel.kt` | Daftar goresan, urungkan, hapus, hasil nilai. |
 | `WriteScreen.kt` | Layar dua bagian, kanvas, bottom bar, dialog. |
 
@@ -83,7 +90,7 @@ Perubahan lain:
 
 Commit mengikuti gaya yang ada: `feat(mobile): …`. Jangan push tanpa izin pemilik. Perbarui file ini setiap langkah selesai.
 
-## 8. Hasil penyetelan (2026-12-21, SM-A566B)
+## 8. Hasil penyetelan skor v1 dan v2 (2026-12-21, SM-A566B)
 
 Alur diperiksa di perangkat: Galeri → foto berlabel → "Belajar Menulis" → menulis → Nilai. Aksara lewat argumen rute tampil utuh; goresan dan titik tunggal tergambar.
 
@@ -111,3 +118,40 @@ Dicoba dan dibuang: penalti rasio lebar-tinggi (memperburuk; tulisan asli sering
 - **Rekaman ketiga** (17 "cangkir", 87 tulisan total). Dengan penalti bagian: tanpa sandhangan 0,24–0,26 dan coretan garis miring 0,18–0,19, jadi Kurang. Tetapi **kehilangan satu sandhangan kecil tidak tertangkap** (tanpa cecak 0,47; tanpa cecak dan layar 0,36). Dua cara dicoba dan dibuang: "bagian kurang berarti tidak bisa Mirip" (separuh tulisan dengan bagian kurang ternyata lengkap, hanya sandhangannya menempel ke aksara) dan jarak terburuk per bagian referensi (cecak yang hilang tetap dekat badan aksara, 0,15–0,17 em, setara tulisan baik 0,07–0,24 em).
 - **Tulisan asal-asalan** (10 "cangkir" yang sengaja digores asal oleh pemilik) mendapat 0,35–0,48, jadi 8/10 Mirip pada ambang 0,36. Dalam satu kata skor bentuk memisahkannya (cangkir rapi 0,41–0,45, asal-asalan 0,35–0,40, AUC 0,90); jarak persentil-90 (0,87) dan kesamaan arah goresan (0,82) tidak lebih baik. Masalahnya ambang global: kata yang rumit memberi skor lebih rendah walau ditulis rapi.
 - **Ambang Mirip dinaikkan ke 0,40** (pilihan pemilik, latihan boleh ketat): tulisan rapi Mirip 62 % (dari 79 %), asal-asalan Mirip 2/10 (dari 8/10). Akibatnya kata rumit hampir tidak pernah Mirip walau rapi (gedhang 5 dari 6, buku 4 dari 4 turun ke Lumayan). Menghapusnya butuh kalibrasi per kata atau penilaian per aksara.
+
+## 9. Skor v3: per suku (2026-12-21)
+
+Usul pemilik, karena skor v2 masih terasa fluktuatif. Angka lengkap ada di [laporan eksperimen](../experiment-report/write-scoring-experiments.md) §11.
+
+- **Yang paling menaikkan akurasi adalah arah garis**, bukan pemisahan suku. Pemisahan memungkinkan patokan per suku dan penunjuk suku yang kurang.
+- **Patokan hanya menstabilkan suku yang punya rekaman:** 39 dari 143 suku di `labels.csv`. Kata dengan suku baru masih fluktuatif.
+- Setelah mengubah konstanta penilai apa pun, patokan harus dihitung ulang (`scripts/suku/gen.py` di folder rekaman, di luar repo).
+
+**Belum selesai:**
+- [ ] Coba di perangkat: dialog dengan daftar suku, dan rasa penilaiannya.
+- [ ] Rekam suku yang belum ada, juga tulisan asal untuk kata selain "cangkir", lalu ukur pada data baru itu sebelum menyetel lagi.
+- [ ] Sandhangan kecil yang hilang (cecak) masih bisa lolos sebagai Mirip.
+- [ ] Satu goresan yang menyambung dua suku diberikan ke satu suku saja; suku lainnya mendapat 0.
+
+## 10. Pengenal huruf dasar (dimulai 2026-12-21)
+
+Masalah: bentuk nglegena mirip, jadi skor v3 meloloskan huruf lain (sandhangan sama) sekitar 60 % dari waktu. **Pemilik mengizinkan CNN kecil sebagai model kedua di LiteRT** (mengubah keputusan §2.1): CNN memeriksa apakah hurufnya benar, skor v3 tetap menilai kerapian.
+
+Percobaan awal (di luar repo, `scripts/huruf/` di folder rekaman): dilatih dari font yang diacak dan tulisan asli, 234 ribu parameter. Huruf lain yang lolos turun dari 63 % ke 9 %, huruf benar yang tidak ditolak 90 % (kata tidak ikut dilatih). Tebakan urutan pertama baru 62 %, jadi butuh data per huruf.
+
+- [x] Perekam huruf di build debug: ikon kedua "Rekam Huruf" (`src/debug`), 21 huruf (20 nglegena dan ꦣ yang dipakai label untuk "dh") × 5 putaran per penulis. Ambil dengan `adb exec-out run-as com.algieba.njawani tar c files/letters | tar x`.
+- [x] Rekaman terkumpul: 3 penulis, 315 huruf (di luar repo; nama berkas memuat kode penulis).
+- [x] Latih ulang, ekspor (468 KB, bobot float16), pasang di penilaian, tandai suku yang hurufnya keliru di dialog.
+- [ ] Coba di perangkat, lalu setel ulang `LETTER_MIN` pada rekaman baru.
+
+Cara kerja: goresan suku disejajarkan ke referensi; goresan yang lebih dekat ke bagian huruf dasar daripada ke sandhangan digambar pada 40×40 piksel dan ditebak CNN (21 huruf). Huruf dianggap keliru bila peluangnya kurang dari `LETTER_MIN` = 0,1 kali huruf yang paling mungkin. ꦝ dan ꦣ dianggap sama karena ditulis hampir sama.
+
+| Uji | Hasil |
+|---|---|
+| Huruf tunggal, penulis tidak dilatih | tebakan pertama benar 95–99 % |
+| Kata tidak dilatih: huruf benar yang diterima | 92 % |
+| Kata tidak dilatih: huruf lain yang lolos (tanpa CNN 63 %) | 4,3 % |
+| Model akhir pada rekaman baru "manungsa" dan "cangkir" | benar 62/62 diterima, keliru 6/7 tertangkap |
+| Kotlin dibanding Python | keputusan sama pada 266/266 suku |
+
+Batas: sa dan pa paling sering tertukar; suku bercakra (ꦧꦿ, ꦠꦿꦸ, …) dan aksara swara (ꦄ, ꦊ, ꦎ) tidak diperiksa; huruf pasangan dan sandhangan hanya dinilai skor v3. Baris pertama diukur sebelum bagian huruf dasar "ba" dan "nga" di font diperbaiki.

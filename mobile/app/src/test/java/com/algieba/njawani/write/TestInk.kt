@@ -1,5 +1,6 @@
 package com.algieba.njawani.write
 
+import androidx.compose.ui.geometry.Offset
 import kotlin.math.hypot
 
 /** A line segment in unit coordinates (0–1 across the shape). */
@@ -25,3 +26,12 @@ internal fun draw(
     shape.any { distance(i % w + .5f, i / w + .5f, it, side, ox, oy) <= thick / 2 }
 })
 
+/** The same [shape] as finger strokes, one per run of joined segments, [w]×[h] pixels large. */
+internal fun strokes(shape: List<Seg>, w: Float, h: Float = w, ox: Float = 20f, oy: Float = 20f): List<List<Offset>> {
+    val out = mutableListOf<MutableList<Offset>>()
+    for (s in shape) {
+        val a = Offset(ox + s.x0 * w, oy + s.y0 * h); val b = Offset(ox + s.x1 * w, oy + s.y1 * h)
+        if (out.lastOrNull()?.last() == a) out.last() += b else out += mutableListOf(a, b)
+    }
+    return out
+}

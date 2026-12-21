@@ -19,7 +19,6 @@ data class PenSegment(val from: Offset, val to: Offset, val width: Float)
 /**
  * Cuts a stroke through [points] into short [PenSegment]s that are [maxWidth] wide in the middle and
  * narrow toward both ends. Empty when the points don't move (a dot: draw a circle instead).
- * The canvas and the scorer both draw these, so what the user sees is what gets rated.
  */
 fun taperedSegments(points: List<Offset>, maxWidth: Float): List<PenSegment> {
     if (points.size < 2) return emptyList()

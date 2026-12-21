@@ -20,16 +20,17 @@ import java.io.File
 
 private const val TAG = "WriteViewModel"
 
-/** Holds the user's strokes (canvas pixels) and the last rating; survives rotation. */
+/** Holds the user's strokes (canvas pixels) and the last result; survives rotation. */
 class WriteViewModel : ViewModel() {
     /** One list of points per stroke; a one-point stroke is a dot. */
     val strokes = mutableStateListOf<List<Offset>>()
 
     /** Set after Nilai; `null` while writing or once the dialog is dismissed. */
-    var rating by mutableStateOf<Rating?>(null)
+    var result by mutableStateOf<WriteResult?>(null)
         private set
 
-    private var canvasSize = IntSize.Zero
+    var canvasSize = IntSize.Zero
+        private set
 
     /**
      * Strokes are in pixels, so a canvas that changes size (rotation) would misplace them.
@@ -54,11 +55,11 @@ class WriteViewModel : ViewModel() {
 
     fun clear() {
         strokes.clear()
-        rating = null
+        result = null
     }
 
-    fun dismissRating() {
-        rating = null
+    fun dismissResult() {
+        result = null
     }
 
     /** Scores the drawing against the aksara [lines]. [penWidth] (px) must be the width the canvas draws with. */
@@ -68,17 +69,14 @@ class WriteViewModel : ViewModel() {
         if (size == IntSize.Zero) return
         val app = context.applicationContext
         viewModelScope.launch {
-            val score = withContext(Dispatchers.Default) {
-                similarityByLine(
-                    renderReference(app, lines),
-                    renderStrokes(drawn, size.width, size.height, penWidth),
-                    bandHeight(size.height.toFloat(), lines.size),
-                )
+            val scores = withContext(Dispatchers.Default) {
+                LetterRecognizer(app).use { scoreWriting(renderReference(app, lines), drawn, size.height.toFloat(), penWidth, it::recognize) }
             }
-            Log.d(TAG, "score %.3f".format(score)) // for tuning the thresholds on a device
-            rating = rate(score)
+            val score = wordScore(scores.map { it.score })
+            Log.d(TAG, "score %.3f %s".format(score, scores)) // for tuning the thresholds on a device
+            result = writeResult(scores)
             if ((app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-                withContext(Dispatchers.IO) { saveSample(app, latin, lines, drawn, size, penWidth, score) }
+                withContext(Dispatchers.IO) { saveSample(app, latin, lines, drawn, size, penWidth, score, scores) }
             }
         }
     }
@@ -86,23 +84,28 @@ class WriteViewModel : ViewModel() {
 
 /**
  * Debug builds only: keeps every rated drawing as JSON in `files/strokes/`, to tune the scorer on
- * real handwriting (docs/plan/write-feature-plan.md §8). Fetch with
+ * real handwriting (docs/plan/write-feature-plan.md §9). Fetch with
  * `adb exec-out run-as com.algieba.njawani tar c files/strokes | tar x`.
  */
 private fun saveSample(
     context: Context, latin: String, lines: List<String>, strokes: List<List<Offset>>,
-    size: IntSize, penWidth: Float, score: Float,
+    size: IntSize, penWidth: Float, score: Float, scores: List<SukuScore>,
 ) {
-    val json = JSONObject()
-        .put("latin", latin)
-        .put("lines", JSONArray(lines))
-        .put("width", size.width).put("height", size.height)
-        .put("penWidth", penWidth.toDouble())
-        .put("density", context.resources.displayMetrics.density.toDouble())
+    val json = drawingJson(context, latin, lines, strokes, size, penWidth)
         .put("score", score.toDouble())
-        // Each stroke is a flat [x0, y0, x1, y1, …] list in canvas pixels.
-        .put("strokes", JSONArray(strokes.map { s -> JSONArray(s.flatMap { listOf(it.x.toDouble(), it.y.toDouble()) }) }))
+        .put("suku", JSONArray(scores.map { JSONArray(listOf(it.text, it.score.toDouble(), it.wrongLetter)) }))
     val dir = File(context.filesDir, "strokes").apply { mkdirs() }
     File(dir, "${System.currentTimeMillis()}_${latin.replace(' ', '_')}.json").writeText(json.toString())
 }
 
+/** A drawing and what it depicts, in the format the experiment scripts read. */
+internal fun drawingJson(
+    context: Context, latin: String, lines: List<String>, strokes: List<List<Offset>>, size: IntSize, penWidth: Float,
+): JSONObject = JSONObject()
+    .put("latin", latin)
+    .put("lines", JSONArray(lines))
+    .put("width", size.width).put("height", size.height)
+    .put("penWidth", penWidth.toDouble())
+    .put("density", context.resources.displayMetrics.density.toDouble())
+    // Each stroke is a flat [x0, y0, x1, y1, …] list in canvas pixels.
+    .put("strokes", JSONArray(strokes.map { s -> JSONArray(s.flatMap { listOf(it.x.toDouble(), it.y.toDouble()) }) }))

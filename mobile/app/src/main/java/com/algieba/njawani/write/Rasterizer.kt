@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import androidx.compose.ui.geometry.Offset
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import com.algieba.njawani.R
@@ -13,43 +12,24 @@ import kotlin.math.ceil
 /** The reference is drawn at [REFERENCE_EM], the unit the scorer's tolerance is measured in. */
 private const val REFERENCE_TEXT_SIZE = REFERENCE_EM
 
-/** Each of the aksara [lines] drawn with the app's aksara font, as ink (one [Ink] per line). */
-fun renderReference(context: Context, lines: List<String>): List<Ink> = lines.map { renderLine(context, it) }
-
-private fun renderLine(context: Context, text: String): Ink {
+/** Every suku of each of the aksara [lines], drawn with the app's aksara font. */
+fun renderReference(context: Context, lines: List<String>): List<List<Reference>> {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = REFERENCE_TEXT_SIZE
         typeface = ResourcesCompat.getFont(context, R.font.nykngayogyan)
     }
-    val metrics = paint.fontMetrics
-    val pad = REFERENCE_TEXT_SIZE / 4 // marks can reach past the font's own metrics
-    val w = (ceil(paint.measureText(text)) + 2 * pad).toInt().coerceAtLeast(1)
-    val h = (ceil(metrics.descent - metrics.ascent) + 2 * pad).toInt().coerceAtLeast(1)
-    return draw(w, h) { it.drawText(text, pad, pad - metrics.ascent, paint) }
+    return lines.map { line -> clusters(line).map { reference(paint, it) } }
 }
 
-/**
- * The user's [strokes] (point lists in canvas pixels) drawn up to [penWidth] pixels wide, with the
- * same tapered ends as the canvas, on a [width]×[height] canvas.
- */
-fun renderStrokes(strokes: List<List<Offset>>, width: Int, height: Int, penWidth: Float): Ink {
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
-    return draw(width.coerceAtLeast(1), height.coerceAtLeast(1)) { canvas ->
-        for (points in strokes) {
-            val segments = taperedSegments(points, penWidth)
-            if (segments.isEmpty()) {
-                // A tap (or a stroke that never moved) is a dot.
-                paint.style = Paint.Style.FILL
-                canvas.drawCircle(points[0].x, points[0].y, penWidth / 2, paint)
-            } else {
-                paint.style = Paint.Style.STROKE
-                for (s in segments) {
-                    paint.strokeWidth = s.width
-                    canvas.drawLine(s.from.x, s.from.y, s.to.x, s.to.y, paint)
-                }
-            }
-        }
-    }
+private fun reference(paint: Paint, suku: String): Reference {
+    val metrics = paint.fontMetrics
+    val pad = REFERENCE_TEXT_SIZE / 4 // marks can reach past the font's own metrics
+    val w = (ceil(paint.measureText(suku)) + 2 * pad).toInt().coerceAtLeast(1)
+    val h = (ceil(metrics.descent - metrics.ascent) + 2 * pad).toInt().coerceAtLeast(1)
+    fun ink(text: String, x: Float) = draw(w, h) { it.drawText(text, x, pad - metrics.ascent, paint) }
+    // Taling and dirga mure come after the letter in the text but are drawn before it.
+    val before = suku.firstOrNull { it in "\uA9BA\uA9BB" }?.let { paint.measureText(it.toString()) } ?: 0f
+    return Reference(suku, ink(suku, pad), ink(suku.take(1), pad + before))
 }
 
 /** Runs [block] on a blank canvas and reads back which pixels got more than half covered. */

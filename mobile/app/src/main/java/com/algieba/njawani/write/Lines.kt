@@ -3,7 +3,6 @@ package com.algieba.njawani.write
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** Most aksara characters (Unicode code points) on one line; longer words are split evenly over more lines. */
 const val MAX_PER_LINE = 8
@@ -63,22 +62,4 @@ fun bandHeight(canvasHeight: Float, lines: Int) = canvasHeight / lines
 fun middleRow(top: Float, bandHeight: Float): ClosedFloatingPointRange<Float> {
     val mark = bandHeight * MARK_ROW / (2 * MARK_ROW + 1)
     return (top + mark)..(top + bandHeight - mark)
-}
-
-/**
- * Cuts [this] drawing into [count] lines at the guide band edges, top to bottom (the last line
- * also takes everything below). A line the user left empty scores 0.
- */
-fun Ink.splitIntoLines(count: Int, bandHeight: Float): List<Ink> {
-    val edges = listOf(0) + (1 until count).map { (it * bandHeight).roundToInt().coerceIn(0, height) } + height
-    return (0 until count).map { i ->
-        Ink(width, edges[i + 1] - edges[i], pixels.copyOfRange(edges[i] * width, edges[i + 1] * width))
-    }
-}
-
-/** Mean similarity of each reference line to the matching guide band of [drawing]. */
-fun similarityByLine(references: List<Ink>, drawing: Ink, bandHeight: Float): Float {
-    if (references.size == 1) return similarity(references[0], drawing)
-    val lines = drawing.splitIntoLines(references.size, bandHeight)
-    return references.indices.map { similarity(references[it], lines[it]) }.average().toFloat()
 }

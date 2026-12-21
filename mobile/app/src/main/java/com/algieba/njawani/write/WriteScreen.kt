@@ -1,5 +1,6 @@
 package com.algieba.njawani.write
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -57,8 +58,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.algieba.njawani.R
 import com.algieba.njawani.ui.theme.AksaraFontFamily
 
-/** Full width of the user's pen (the ends are narrower). Also used when scoring, so tune it with the dilate radius. */
-private val PenWidth = 6.dp
+/** Full width of the user's pen (the ends are narrower). The scorer uses it to tell which strokes touch. */
+internal val PenWidth = 6.dp
 
 private val PenColor = Color(0xFF1C1D31)
 
@@ -74,8 +75,6 @@ fun WriteScreen(
     val context = LocalContext.current
     val lines = remember(aksara) { breakIntoLines(aksara) }
     val penPx = with(LocalDensity.current) { PenWidth.toPx() }
-    val guide = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-    val divider = MaterialTheme.colorScheme.outlineVariant // same as the canvas border
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Reference
@@ -112,42 +111,7 @@ fun WriteScreen(
 
         // Drawing canvas
         Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(canvasFraction(lines.size))
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(24.dp))
-                    .background(Color.White)
-                    .onSizeChanged(viewModel::onCanvasSize)
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown()
-                            down.consume()
-                            viewModel.startStroke(down.position)
-                            drag(down.id) { change ->
-                                viewModel.extendStroke(change.position)
-                                change.consume()
-                            }
-                        }
-                    },
-            ) {
-                // Guide: the tinted row is where the aksara go, the white rows above and below are for marks and pasangan.
-                val band = bandHeight(size.height, lines.size)
-                for (i in lines.indices) {
-                    val row = middleRow(i * band, band)
-                    drawRect(guide, Offset(0f, row.start), Size(size.width, row.endInclusive - row.start))
-                    if (i > 0) drawLine(divider, Offset(0f, i * band), Offset(size.width, i * band), strokeWidth = 1.dp.toPx())
-                }
-                for (points in viewModel.strokes) {
-                    val segments = taperedSegments(points, penPx)
-                    if (segments.isEmpty()) {
-                        drawCircle(PenColor, radius = penPx / 2, center = points[0])
-                    } else {
-                        for (seg in segments) drawLine(PenColor, seg.from, seg.to, seg.width, StrokeCap.Round)
-                    }
-                }
-            }
+            WritingCanvas(viewModel, lines.size, penPx, Modifier.fillMaxWidth().fillMaxHeight(canvasFraction(lines.size)))
         }
 
         // Bottom bar
@@ -172,15 +136,75 @@ fun WriteScreen(
         }
     }
 
-    viewModel.rating?.let { rating ->
+    viewModel.result?.let { result ->
         AlertDialog(
-            onDismissRequest = viewModel::dismissRating,
-            title = { Text(stringResource(rating.title()), fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(rating.message())) },
+            onDismissRequest = viewModel::dismissResult,
+            title = { Text(stringResource(result.rating.title()), fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text(stringResource(result.rating.message()))
+                    SukuList(R.string.write_wrong_letter, result.wrong)
+                    SukuList(R.string.write_weak, result.weak)
+                }
+            },
             confirmButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.write_done)) } },
             dismissButton = { TextButton(onClick = viewModel::clear) { Text(stringResource(R.string.write_retry)) } },
         )
     }
+}
+
+/** The drawing area with its guide bands, one per line. Strokes go to [viewModel]. */
+@Composable
+internal fun WritingCanvas(viewModel: WriteViewModel, lineCount: Int, penPx: Float, modifier: Modifier = Modifier) {
+    val guide = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+    val divider = MaterialTheme.colorScheme.outlineVariant // same as the canvas border
+    Canvas(
+        modifier
+            .clip(RoundedCornerShape(24.dp))
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(24.dp))
+            .background(Color.White)
+            .onSizeChanged(viewModel::onCanvasSize)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    viewModel.startStroke(down.position)
+                    drag(down.id) { change ->
+                        viewModel.extendStroke(change.position)
+                        change.consume()
+                    }
+                }
+            },
+    ) {
+        // Guide: the tinted row is where the aksara go, the white rows above and below are for marks and pasangan.
+        val band = bandHeight(size.height, lineCount)
+        for (i in 0 until lineCount) {
+            val row = middleRow(i * band, band)
+            drawRect(guide, Offset(0f, row.start), Size(size.width, row.endInclusive - row.start))
+            if (i > 0) drawLine(divider, Offset(0f, i * band), Offset(size.width, i * band), strokeWidth = 1.dp.toPx())
+        }
+        for (points in viewModel.strokes) {
+            val segments = taperedSegments(points, penPx)
+            if (segments.isEmpty()) {
+                drawCircle(PenColor, radius = penPx / 2, center = points[0])
+            } else {
+                for (seg in segments) drawLine(PenColor, seg.from, seg.to, seg.width, StrokeCap.Round)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SukuList(@StringRes label: Int, suku: List<String>) {
+    if (suku.isEmpty()) return
+    Text(stringResource(label), Modifier.padding(top = 16.dp))
+    Text(
+        suku.joinToString("   "),
+        fontFamily = AksaraFontFamily,
+        fontSize = 34.sp,
+        lineHeight = 64.sp, // room for marks above and pasangan below
+        color = MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 private fun Rating.title() = when (this) {

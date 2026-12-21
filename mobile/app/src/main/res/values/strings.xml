@@ -45,4 +45,6 @@
     <string name="write_message_mirip">Tulisanmu sudah sangat mirip dengan aksara di atas.</string>
     <string name="write_message_lumayan">Sudah hampir. Perhatikan lagi bentuk dan proporsinya, lalu coba sekali lagi.</string>
     <string name="write_message_kurang">Belum mirip. Amati bentuk aksara di atas, lalu coba lagi.</string>
+    <string name="write_wrong_letter">Hurufnya tampak seperti huruf lain:</string>
+    <string name="write_weak">Bagian yang perlu diperbaiki:</string>
 </resources>

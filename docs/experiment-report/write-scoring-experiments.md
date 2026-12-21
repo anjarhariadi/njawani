@@ -114,7 +114,7 @@ Dalam satu kata, skor bentuk memisahkan rapi dan asal-asalan ("cangkir" rapi 0,4
 
 ![Semua tulisan dengan bagian lebih sedikit dari referensi. Separuh kehilangan sandhangan, separuh lengkap tetapi sandhangannya menempel. Skor pada tulisan sesi 1 adalah skor v1.](img/write-experiments/04-bagian-kurang.png)
 
-## 9. Konfigurasi akhir
+## 9. Konfigurasi akhir v2 (diganti v3, §11)
 
 | Konstanta | Nilai |
 |---|---|
@@ -132,3 +132,56 @@ Commit: `977dcb7` (perekam goresan), `d6cd0fc` (skor v2), `b2f3a50` (penalti bag
 - Satu atau dua sandhangan kecil yang hilang, misalnya cecak, tidak tertangkap.
 - Data berasal dari dua penulis dan 15 kata; 25 kata kelas grosir belum diuji.
 - Kedua batas pertama butuh kalibrasi per kata atau penilaian per aksara dan sandhangan.
+
+## 11. Skor v3: per suku dan arah garis
+
+Skor v2 masih terasa fluktuatif. Pada v3, goresan dibagi ke suku tulis (aksara dengan sandhangan dan pasangannya), lalu tiap suku dinilai sendiri. Angka di bagian ini memakai 66 tulisan rapi, 10 asal-asalan, 9 dengan sandhangan hilang, dan 2 coretan.
+
+### Memisahkan suku
+
+Acuannya hasil pembagian goresan yang diperiksa dengan mata. Untuk GMM dan K-Means, jumlah suku diberikan dan tiap goresan utuh ikut cluster mayoritasnya.
+
+| Metode | Kata terpisah benar |
+|---|---|
+| GMM posisi x dan y | 33/66 |
+| K-Means posisi x | 48/66 |
+| GMM posisi x | 50/66 |
+| Pembagian goresan (*dynamic programming*) | acuan |
+
+### Sumber kenaikan
+
+Ambang tiap metode disetel supaya sekitar 80 % tulisan rapi lolos.
+
+| | v2 | Kata utuh + arah | Per suku, tanpa arah | Per suku + arah |
+|---|---|---|---|---|
+| AUC kata benar vs kata lain | 0,973 | 0,988 | 0,930 | 0,992 |
+| top-1 | 83 % | 94 % | 61 % | 100 % |
+| AUC rapi vs asal, semua kata | 0,68 | 0,87 | 0,82 | 0,94 |
+| Asal yang lolos | 7/10 | 0/10 | 3/10 | 0/10 |
+| Sebaran median antar-kata, relatif | 0,10 | 0,17 | 0,11 | 0,15 |
+
+"Kata utuh + arah" dan "per suku + arah" sudah termasuk potongan 10 % per bagian. Ukuran kemiripan lain (korelasi gambar buram, HOG, *shape context*, Hu moments, *optimal transport*, *likelihood* GMM) lebih buruk: top-1 47 sampai 80 %.
+
+### Patokan per suku
+
+Nilai suku dibagi nilai lazim tulisan rapinya. Tiap tulisan diuji dengan patokan yang dihitung tanpa tulisan itu, atau tanpa semua tulisan kata itu (meniru kata yang belum pernah direkam).
+
+| | Tanpa tulisan itu | Tanpa kata itu |
+|---|---|---|
+| Sebaran median antar-kata, relatif | 0,087 | 0,184 |
+| top-1 | 92 % | 85 % |
+| Rapi yang Mirip (≥ 0,80) | 76 % | 61 % |
+| Asal yang Mirip | 1/10 | 0/10 |
+| Sandhangan hilang yang Mirip | 2/9 | 0/9 |
+
+Jadi patokan hanya membantu suku yang sudah direkam. Memperkirakan patokan dari panjang garis atau jumlah bagian di font hampir tidak membantu (sebaran 0,15 sampai 0,18).
+
+### Konfigurasi
+
+`SIGMA` 0,12 em, `PIECE_PENALTY` 0,1, `MIRIP_MIN` 0,80, `LUMAYAN_MIN` 0,60, patokan umum 0,345. Skor Kotlin cocok dengan Python: selisih rata-rata 0,002 pada 360 suku, terbesar 0,12.
+
+### Batas
+
+- Metode dan ambang dipilih pada data yang sama dengan pengujiannya, jadi angka pada tulisan baru kemungkinan lebih rendah.
+- Semua tulisan asal dan yang kehilangan sandhangan adalah "cangkir".
+- Dua tulisan yang dianggap rapi ternyata kehilangan sandhangan (tetikus 9992, wedhus 7917). Keduanya tidak dipakai untuk patokan, tetapi tetap dihitung sebagai rapi di tabel.
