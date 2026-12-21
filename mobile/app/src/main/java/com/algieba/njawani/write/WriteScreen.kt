@@ -164,7 +164,7 @@ fun WriteScreen(
                     Icon(Icons.Filled.Delete, stringResource(R.string.write_clear), Modifier.size(28.dp))
                 }
                 Button(
-                    onClick = { viewModel.evaluate(context, lines, penPx) },
+                    onClick = { viewModel.evaluate(context, latin, lines, penPx) },
                     modifier = Modifier.weight(1f).height(56.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp),
                 ) { Text(stringResource(R.string.write_score)) }

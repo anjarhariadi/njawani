@@ -1,6 +1,7 @@
 package com.algieba.njawani.write
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -13,6 +14,9 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 
 private const val TAG = "WriteViewModel"
 
@@ -58,7 +62,7 @@ class WriteViewModel : ViewModel() {
     }
 
     /** Scores the drawing against the aksara [lines]. [penWidth] (px) must be the width the canvas draws with. */
-    fun evaluate(context: Context, lines: List<String>, penWidth: Float) {
+    fun evaluate(context: Context, latin: String, lines: List<String>, penWidth: Float) {
         val size = canvasSize
         val drawn = strokes.toList()
         if (size == IntSize.Zero) return
@@ -73,7 +77,32 @@ class WriteViewModel : ViewModel() {
             }
             Log.d(TAG, "score %.3f".format(score)) // for tuning the thresholds on a device
             rating = rate(score)
+            if ((app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                withContext(Dispatchers.IO) { saveSample(app, latin, lines, drawn, size, penWidth, score) }
+            }
         }
     }
+}
+
+/**
+ * Debug builds only: keeps every rated drawing as JSON in `files/strokes/`, to tune the scorer on
+ * real handwriting (docs/write-feature-plan.md §8). Fetch with
+ * `adb exec-out run-as com.algieba.njawani tar c files/strokes | tar x`.
+ */
+private fun saveSample(
+    context: Context, latin: String, lines: List<String>, strokes: List<List<Offset>>,
+    size: IntSize, penWidth: Float, score: Float,
+) {
+    val json = JSONObject()
+        .put("latin", latin)
+        .put("lines", JSONArray(lines))
+        .put("width", size.width).put("height", size.height)
+        .put("penWidth", penWidth.toDouble())
+        .put("density", context.resources.displayMetrics.density.toDouble())
+        .put("score", score.toDouble())
+        // Each stroke is a flat [x0, y0, x1, y1, …] list in canvas pixels.
+        .put("strokes", JSONArray(strokes.map { s -> JSONArray(s.flatMap { listOf(it.x.toDouble(), it.y.toDouble()) }) }))
+    val dir = File(context.filesDir, "strokes").apply { mkdirs() }
+    File(dir, "${System.currentTimeMillis()}_${latin.replace(' ', '_')}.json").writeText(json.toString())
 }
 
