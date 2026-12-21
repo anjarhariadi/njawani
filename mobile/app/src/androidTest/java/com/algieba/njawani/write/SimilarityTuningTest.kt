@@ -40,7 +40,7 @@ class SimilarityTuningTest {
     @Test
     fun logScoreSeparation() {
         val labels = loadLabels(app).filter { it.latin != "???" }.take(40)
-        val refs = labels.map { renderReference(app, it.aksara) }
+        val refs = labels.map { renderReference(app, listOf(it.aksara)).single() }
         val rnd = Random(1)
         val warped = listOf(0.025f, 0.04f, 0.06f).associateWith { amp -> refs.map { wobble(it, amp, 1, rnd) } }
         for (grid in listOf(64, 128, 192)) for (tol in 1..3) {

@@ -57,17 +57,18 @@ class WriteViewModel : ViewModel() {
         rating = null
     }
 
-    /** Scores the drawing against [aksara]. [penWidth] (px) must be the width the canvas draws with. */
-    fun evaluate(context: Context, aksara: String, penWidth: Float) {
+    /** Scores the drawing against the aksara [lines]. [penWidth] (px) must be the width the canvas draws with. */
+    fun evaluate(context: Context, lines: List<String>, penWidth: Float) {
         val size = canvasSize
         val drawn = strokes.toList()
         if (size == IntSize.Zero) return
         val app = context.applicationContext
         viewModelScope.launch {
             val score = withContext(Dispatchers.Default) {
-                similarity(
-                    renderReference(app, aksara),
+                similarityByLine(
+                    renderReference(app, lines),
                     renderStrokes(drawn, size.width, size.height, penWidth),
+                    bandHeight(size.height.toFloat(), lines.size),
                 )
             }
             Log.d(TAG, "score %.3f".format(score)) // for tuning the thresholds on a device

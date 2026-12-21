@@ -32,9 +32,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.algieba.njawani.R
@@ -66,7 +70,10 @@ fun WriteScreen(
     viewModel: WriteViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val lines = remember(aksara) { breakIntoLines(aksara) }
     val penPx = with(LocalDensity.current) { PenWidth.toPx() }
+    val guide = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+    val divider = MaterialTheme.colorScheme.outlineVariant // same as the canvas border
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Reference
@@ -76,11 +83,15 @@ fun WriteScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Exactly the lines that get rated, one per row; several rows need a smaller size.
                     Text(
-                        aksara,
+                        lines.joinToString("\n"),
                         fontFamily = AksaraFontFamily,
-                        fontSize = 56.sp,
+                        fontSize = if (lines.size > 1) 34.sp else 56.sp,
+                        // Aksara marks reach far above and below the line, so rows need extra room.
+                        lineHeight = if (lines.size > 1) 64.sp else TextUnit.Unspecified,
                         textAlign = TextAlign.Center,
+                        softWrap = false,
                     )
                     Text(
                         latin.replaceFirstChar { it.uppercase() },
@@ -119,6 +130,13 @@ fun WriteScreen(
                     }
                 },
         ) {
+            // Guide: the tinted row is where the aksara go, the white rows above and below are for marks and pasangan.
+            val band = bandHeight(size.height, lines.size)
+            for (i in lines.indices) {
+                val row = middleRow(i * band, band)
+                drawRect(guide, Offset(0f, row.start), Size(size.width, row.endInclusive - row.start))
+                if (i > 0) drawLine(divider, Offset(0f, i * band), Offset(size.width, i * band), strokeWidth = 1.dp.toPx())
+            }
             for (points in viewModel.strokes) {
                 val segments = taperedSegments(points, penPx)
                 if (segments.isEmpty()) {
@@ -143,7 +161,7 @@ fun WriteScreen(
                     Icon(Icons.Filled.Delete, stringResource(R.string.write_clear), Modifier.size(28.dp))
                 }
                 Button(
-                    onClick = { viewModel.evaluate(context, aksara, penPx) },
+                    onClick = { viewModel.evaluate(context, lines, penPx) },
                     modifier = Modifier.weight(1f).height(56.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp),
                 ) { Text(stringResource(R.string.write_score)) }

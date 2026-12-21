@@ -9,14 +9,22 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import com.algieba.njawani.ui.theme.Dark
-import com.algieba.njawani.ui.GradientButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +47,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.algieba.njawani.R
@@ -103,33 +112,33 @@ fun CapturePreviewScreen(
             contentScale = ContentScale.Fit,
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(24.dp)),
         )
-        capture.label?.let { label ->
-            OutlinedButton(
-                onClick = { onWrite(label) },
-                enabled = !saving,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).height(56.dp),
-            ) { Text(stringResource(R.string.write_start), fontWeight = FontWeight.Bold) }
-        }
+        // Same bar as PhotoScreen: one primary button that fills the width, the rest as icon buttons.
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp, top = if (capture.label == null) 20.dp else 0.dp),
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(
-                onClick = onDiscard,
+            val onSave = { if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() }
+            val label = capture.label
+            // Without a label there is nothing to practise, so Simpan takes the primary spot.
+            Button(
+                onClick = { if (label != null) onWrite(label) else onSave() },
                 enabled = !saving,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                 modifier = Modifier.weight(1f).height(56.dp),
-            ) { Text(stringResource(R.string.preview_discard), fontWeight = FontWeight.Bold) }
-            GradientButton(
-                stringResource(R.string.preview_save),
-                onClick = { if (!saving) { if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() } },
-                modifier = Modifier.weight(1f),
-            )
+                contentPadding = PaddingValues(horizontal = 24.dp),
+            ) {
+                Icon(if (label != null) rememberVectorPainter(Icons.Filled.Edit) else painterResource(R.drawable.ic_save), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text(stringResource(if (label != null) R.string.write_start else R.string.preview_save))
+            }
+            if (label != null) {
+                FilledTonalIconButton(onClick = onSave, enabled = !saving, modifier = Modifier.size(56.dp)) {
+                    Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.preview_save), modifier = Modifier.size(28.dp))
+                }
+            }
+            FilledTonalIconButton(onClick = onDiscard, enabled = !saving, modifier = Modifier.size(56.dp)) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.preview_discard), modifier = Modifier.size(28.dp))
+            }
         }
     }
 }

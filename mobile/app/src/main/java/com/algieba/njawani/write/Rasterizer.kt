@@ -13,8 +13,10 @@ import kotlin.math.ceil
 /** Text size used to draw the reference. Only the stroke thickness relative to the glyph matters, not this. */
 private const val REFERENCE_TEXT_SIZE = 200f
 
-/** The aksara [text] drawn with the app's aksara font, as ink. */
-fun renderReference(context: Context, text: String): Ink {
+/** Each of the aksara [lines] drawn with the app's aksara font, as ink (one [Ink] per line). */
+fun renderReference(context: Context, lines: List<String>): List<Ink> = lines.map { renderLine(context, it) }
+
+private fun renderLine(context: Context, text: String): Ink {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = REFERENCE_TEXT_SIZE
         typeface = ResourcesCompat.getFont(context, R.font.nykngayogyan)
