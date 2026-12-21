@@ -34,9 +34,15 @@ cd mobile
 ./gradlew assembleDebug testDebugUnitTest
 ./gradlew connectedDebugAndroidTest   # needs a device or emulator
 ```
-Release builds are signed only when these are set in `mobile/local.properties` or as environment variables (otherwise the APK is left unsigned):
-`NJAWANI_STORE_FILE`, `NJAWANI_STORE_PASSWORD`, `NJAWANI_KEY_ALIAS`, `NJAWANI_KEY_PASSWORD`.
-Never commit the keystore.
+Release builds are signed with the keystore named in `mobile/key.properties` (git-ignored). Without that file `assembleRelease` fails; debug builds are unaffected.
+```properties
+# a relative storeFile is resolved from mobile/app/
+storeFile=/absolute/path/to/your.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+Never commit the keystore or `key.properties`.
 ```sh
 ./gradlew assembleRelease
 ```
