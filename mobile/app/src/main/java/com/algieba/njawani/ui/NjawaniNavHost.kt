@@ -122,7 +122,7 @@ fun NjawaniNavHost() {
             capture?.let {
                 CapturePreviewScreen(
                     it,
-                    onDiscard = viewModel::discardCapture,
+                    viewModel,
                     // Back from the gallery then goes home, not to the camera.
                     onSaved = { nav.navigate(Gallery) { popUpTo<Home>() } },
                     onWrite = { nav.navigate(Write(it.latin, it.aksara)) },

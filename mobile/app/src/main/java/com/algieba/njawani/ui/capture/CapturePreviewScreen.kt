@@ -3,7 +3,6 @@ package com.algieba.njawani.ui.capture
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,11 +34,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -51,52 +46,49 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import com.algieba.njawani.R
-import com.algieba.njawani.data.saveToGallery
 import com.algieba.njawani.model.Label
+import com.algieba.njawani.ui.camera.CameraViewModel
 import com.algieba.njawani.ui.camera.Capture
+import com.algieba.njawani.ui.camera.SaveState
 import com.algieba.njawani.ui.components.StatusBarIcons
 import com.algieba.njawani.ui.theme.Dark
-
-private const val TAG = "CapturePreview"
 
 /** Shows the [capture] (box and label already drawn). Simpan saves it, Hapus discards it. */
 @Composable
 fun CapturePreviewScreen(
     capture: Capture,
-    onDiscard: () -> Unit,
+    viewModel: CameraViewModel,
     onSaved: () -> Unit,
     onWrite: (Label) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var saving by remember { mutableStateOf(false) }
+    val saveState = viewModel.saveState
+    val idle = saveState == SaveState.IDLE
 
-    fun save() {
-        if (saving) return
-        saving = true
-        scope.launch {
-            try {
-                saveToGallery(context, capture.photo, capture.label)
+    LaunchedEffect(saveState) {
+        when (saveState) {
+            SaveState.SAVED -> {
                 Toast.makeText(context, R.string.preview_saved, Toast.LENGTH_SHORT).show()
                 onSaved()
-            } catch (e: Exception) {
-                Log.e(TAG, "save failed", e)
-                Toast.makeText(context, R.string.preview_save_failed, Toast.LENGTH_LONG).show()
-                saving = false
             }
+            SaveState.FAILED -> {
+                Toast.makeText(context, R.string.preview_save_failed, Toast.LENGTH_LONG).show()
+                viewModel.saveFailureShown()
+            }
+            else -> {}
         }
     }
 
     // Before API 29, writing into Pictures needs the (runtime) storage permission.
     val permission = rememberLauncherForActivityResult(RequestPermission()) { ok ->
-        if (ok) save() else Toast.makeText(context, R.string.preview_save_failed, Toast.LENGTH_LONG).show()
+        if (ok) viewModel.save() else Toast.makeText(context, R.string.preview_save_failed, Toast.LENGTH_LONG).show()
     }
     val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
         ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
         PackageManager.PERMISSION_GRANTED
 
-    BackHandler(onBack = onDiscard)
+    BackHandler(onBack = viewModel::discardCapture)
 
     StatusBarIcons(dark = false)
     Column(modifier.fillMaxSize().background(Dark).systemBarsPadding()) {
@@ -119,10 +111,10 @@ fun CapturePreviewScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val onSave = { if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else save() }
+            val onSave = { if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else viewModel.save() }
             Button(
                 onClick = { onWrite(capture.label) },
-                enabled = !saving,
+                enabled = idle,
                 modifier = Modifier.weight(1f).height(56.dp),
                 contentPadding = PaddingValues(horizontal = 24.dp),
             ) {
@@ -130,10 +122,10 @@ fun CapturePreviewScreen(
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.write_start))
             }
-            FilledTonalIconButton(onClick = onSave, enabled = !saving, modifier = Modifier.size(56.dp)) {
+            FilledTonalIconButton(onClick = onSave, enabled = idle, modifier = Modifier.size(56.dp)) {
                 Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.preview_save), modifier = Modifier.size(28.dp))
             }
-            FilledTonalIconButton(onClick = onDiscard, enabled = !saving, modifier = Modifier.size(56.dp)) {
+            FilledTonalIconButton(onClick = viewModel::discardCapture, enabled = idle, modifier = Modifier.size(56.dp)) {
                 Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.preview_discard), modifier = Modifier.size(28.dp))
             }
         }

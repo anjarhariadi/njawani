@@ -56,9 +56,9 @@ suspend fun loadGalleryImages(context: Context): List<GalleryImage> = withContex
  * ask the user first (images the app no longer owns, e.g. after a reinstall): launch it, and on
  * RESULT_OK the image is deleted (API 30+) or [deleteImage] must be called again (API 29).
  */
-fun deleteImage(context: Context, uri: Uri): IntentSender? {
+suspend fun deleteImage(context: Context, uri: Uri): IntentSender? = withContext(Dispatchers.IO) {
     val resolver = context.contentResolver
-    return try {
+    try {
         resolver.delete(uri, null, null)
         removeLabel(context, uri)
         null

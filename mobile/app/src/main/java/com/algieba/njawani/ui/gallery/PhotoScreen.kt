@@ -1,10 +1,8 @@
 package com.algieba.njawani.ui.gallery
 
 import android.app.Activity
-import android.content.ContentUris
 import android.net.Uri
 import android.os.Build
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -39,6 +37,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,10 +48,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.algieba.njawani.R
-import com.algieba.njawani.data.deleteImage
-import com.algieba.njawani.data.savedLabel
 import com.algieba.njawani.model.Label
 import com.algieba.njawani.ui.components.StatusBarIcons
 import com.algieba.njawani.ui.theme.Dark
@@ -66,28 +64,28 @@ fun PhotoScreen(
     onDone: () -> Unit,
     onWrite: (Label) -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: GalleryViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     // Images saved before labels were kept have none, so they can't be practised.
-    val label = remember(uri) { savedLabel(context, ContentUris.parseId(uri)) }
+    val label = remember(uri) { viewModel.label(uri) }
     var confirming by remember { mutableStateOf(false) }
 
     // The system's own confirmation, for images this install no longer owns.
     val systemConfirm = rememberLauncherForActivityResult(StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             // API 29 only grants access; API 30+ already deleted it.
-            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) deleteImage(context, uri)
-            onDone()
+            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) viewModel.delete(uri) else onDone()
         }
     }
 
-    fun delete() {
-        try {
-            val needsConfirm = deleteImage(context, uri)
-            if (needsConfirm == null) onDone() else systemConfirm.launch(IntentSenderRequest.Builder(needsConfirm).build())
-        } catch (e: Exception) {
-            Log.e("PhotoScreen", "delete failed", e)
-            Toast.makeText(context, R.string.photo_delete_failed, Toast.LENGTH_LONG).show()
+    LaunchedEffect(viewModel.deleteResult) {
+        val result = viewModel.deleteResult ?: return@LaunchedEffect
+        viewModel.deleteResultHandled()
+        when (result) {
+            DeleteResult.Deleted -> onDone()
+            DeleteResult.Failed -> Toast.makeText(context, R.string.photo_delete_failed, Toast.LENGTH_LONG).show()
+            is DeleteResult.NeedsConfirmation -> systemConfirm.launch(IntentSenderRequest.Builder(result.sender).build())
         }
     }
 
@@ -133,7 +131,7 @@ fun PhotoScreen(
             onDismissRequest = { confirming = false },
             text = { Text(stringResource(R.string.photo_delete_confirm)) },
             confirmButton = {
-                TextButton(onClick = { confirming = false; delete() }) {
+                TextButton(onClick = { confirming = false; viewModel.delete(uri) }) {
                     Text(stringResource(R.string.preview_discard), color = Red, fontWeight = FontWeight.Bold)
                 }
             },

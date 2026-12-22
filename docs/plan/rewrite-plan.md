@@ -147,9 +147,9 @@ com.algieba.njawani/
 │   ├── theme/              # colors (§2), brand gradient, Outfit typography, aksara FontFamily
 │   ├── components/         # shared by several screens: PageHeader, PhotoCard, EmptyImages, StatusBarIcons
 │   ├── home/  profile/     # HomeScreen, ProfileScreen
-│   ├── camera/             # CameraScreen, CameraViewModel, DetectionOverlay
+│   ├── camera/             # CameraScreen, CameraViewModel (detect, capture, save), DetectionOverlay
 │   ├── capture/            # CapturePreviewScreen, CaptureRenderer (draws box + label on the photo)
-│   ├── gallery/            # GalleryScreen, PhotoScreen, GalleryImages (loads the photos)
+│   ├── gallery/            # GalleryScreen, PhotoScreen, GalleryViewModel (load and delete; Home uses it too)
 │   └── write/              # WriteScreen, WritingCanvas, Pen, WriteViewModel
 ├── model/                  # plain data: Label, Detection, Box, GalleryImage, Rating, WriteResult
 ├── data/                   # GalleryRepository (MediaStore load, save, delete), LabelStore, Labels (labels.csv)
@@ -163,7 +163,7 @@ Rules:
 - A composable used by one feature stays in that feature's folder; `ui/components/` is for shared ones.
 - No `utils` folder, DI framework, use-case classes, repository interfaces or extra modules.
 
-**Not done yet:** loading, saving and deleting photos still happen in composables (`GalleryImages`, `CapturePreviewScreen`, `PhotoScreen`), and `WriteViewModel` writes the debug recordings itself. Moving photo work into ViewModels is the next step.
+**Exception:** `WriteViewModel` still writes the debug-only stroke recordings itself, instead of through `data`.
 
 Assets (`mobile/app/src/main/assets/`):
 - `ssd_mobilenet_v2_384.tflite`, the old model copied unchanged (§3).

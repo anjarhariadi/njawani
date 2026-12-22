@@ -18,8 +18,15 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.lifecycle.AndroidViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.viewModelScope
+import com.algieba.njawani.data.saveToGallery
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,8 +127,35 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         })
     }
 
+    /** Progress of saving the captured photo. */
+    var saveState by mutableStateOf(SaveState.IDLE)
+        private set
+
+    /** Saves the captured photo to the gallery. Needs the storage permission before API 29. */
+    fun save() {
+        val capture = _captured.value ?: return
+        if (saveState != SaveState.IDLE) return
+        saveState = SaveState.SAVING
+        viewModelScope.launch {
+            saveState = try {
+                saveToGallery(getApplication(), capture.photo, capture.label)
+                SaveState.SAVED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "save failed", e)
+                SaveState.FAILED
+            }
+        }
+    }
+
+    fun saveFailureShown() {
+        saveState = SaveState.IDLE
+    }
+
+    /** Back to the camera. Ignored while saving, so the result can't land on the next photo. */
     fun discardCapture() {
-        _captured.value = null
+        if (saveState == SaveState.IDLE) _captured.value = null
     }
 
     private fun analyze(image: ImageProxy) = image.use {
@@ -168,6 +202,9 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         const val TAG = "CameraViewModel"
     }
 }
+
+/** [SAVED] is final: the app then leaves the camera. */
+enum class SaveState { IDLE, SAVING, SAVED, FAILED }
 
 /** A captured photo (box and label drawn on it) and what was detected in it. */
 class Capture(val photo: Bitmap, val label: Label)

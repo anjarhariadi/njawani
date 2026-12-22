@@ -34,11 +34,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.algieba.njawani.R
 import com.algieba.njawani.ui.components.EmptyImages
 import com.algieba.njawani.ui.components.PageHeader
 import com.algieba.njawani.ui.components.PhotoCard
-import com.algieba.njawani.ui.gallery.rememberGalleryImages
+import com.algieba.njawani.ui.gallery.GalleryViewModel
 import com.algieba.njawani.ui.theme.BrandGradient
 import com.algieba.njawani.ui.theme.HeroBottom
 
@@ -48,8 +51,10 @@ fun HomeScreen(
     onGallery: () -> Unit,
     onOpen: (Uri) -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: GalleryViewModel = viewModel(),
 ) {
-    val images = rememberGalleryImages().value
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+    val images = viewModel.images
     val scroll = rememberScrollState()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Top bar: stays put while the content below scrolls.
