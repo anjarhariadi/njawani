@@ -47,6 +47,13 @@ Never commit the keystore or `key.properties`.
 ./gradlew assembleRelease
 ```
 
+### Release
+Bump `versionCode` and `versionName` in `mobile/app/build.gradle.kts`, commit, push `main`, then from the repo root:
+```sh
+./build-and-release v2.1.1
+```
+It checks that the tag matches `versionName`, the tree is clean and `HEAD` is on `origin/main`, runs the unit tests, builds the signed APK, asks for confirmation, then pushes the tag and publishes `njawani-v2.1.1.apk` to GitHub Releases. Needs the [GitHub CLI](https://cli.github.com/) (`gh auth login`).
+
 ### Download App
 [👉Get this App from here👈](https://anjarmath.github.io/njawani-app/)
 

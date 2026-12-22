@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Build the signed release APK locally and publish it as a GitHub release.
+# Usage: ./build-and-release v2.1.1
+set -euo pipefail
+
+tag=${1:-}
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "usage: $0 vX.Y.Z" >&2; exit 1; }
+
+cd "$(dirname "$0")"
+die() { echo "error: $*" >&2; exit 1; }
+
+command -v gh >/dev/null || die "gh (GitHub CLI) not found; install it and run 'gh auth login'"
+version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' mobile/app/build.gradle.kts)
+[[ "v$version" == "$tag" ]] || die "tag $tag does not match versionName \"$version\" in mobile/app/build.gradle.kts"
+[[ -f mobile/key.properties ]] || die "mobile/key.properties missing; release builds must be signed"
+[[ -z $(git status --porcelain) ]] || die "working tree is not clean"
+git rev-parse -q --verify "refs/tags/$tag" >/dev/null && die "tag $tag already exists"
+git fetch -q origin main
+git merge-base --is-ancestor HEAD origin/main || die "HEAD is not on origin/main; push main first so the release source is public"
+
+# An older, broken JAVA_HOME may be set; prefer Android Studio's JDK.
+studio_jdk=/home/alphaleonis/Dev/SDK/android-studio/jbr
+[[ -x $studio_jdk/bin/java ]] && export JAVA_HOME=$studio_jdk
+
+(cd mobile && ./gradlew --quiet clean testDebugUnitTest assembleRelease)
+
+apk=mobile/app/build/outputs/apk/release/njawani-$tag.apk
+cp mobile/app/build/outputs/apk/release/app-release.apk "$apk"
+
+read -rp "Tag $(git rev-parse --short HEAD) as $tag, push the tag and publish $apk? [y/N] " ok
+[[ $ok == [yY] ]] || die "aborted (APK left at $apk)"
+
+git tag -a "$tag" -m "Njawani $tag"
+git push origin "$tag"
+gh release create "$tag" "$apk" --verify-tag --title "Njawani $tag" --generate-notes
