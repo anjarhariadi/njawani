@@ -4,3 +4,5 @@ merged.zip
 .venv
 models/
 **/__pycache__
+
+handwriting_dataset/
