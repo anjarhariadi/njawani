@@ -24,7 +24,8 @@ studio_jdk=/home/alphaleonis/Dev/SDK/android-studio/jbr
 
 (cd mobile && ./gradlew --quiet clean testDebugUnitTest assembleRelease)
 
-apk=mobile/app/build/outputs/apk/release/njawani-$tag.apk
+# Same asset name every release so README can link to releases/latest/download/njawani.apk.
+apk=mobile/app/build/outputs/apk/release/njawani.apk
 cp mobile/app/build/outputs/apk/release/app-release.apk "$apk"
 
 read -rp "Tag $(git rev-parse --short HEAD) as $tag, push the tag and publish $apk? [y/N] " ok
